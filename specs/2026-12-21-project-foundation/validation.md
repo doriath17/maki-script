@@ -30,7 +30,7 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 ## Scope and artifact checklist
 
 - [x] `go.mod` declares `module maki` and `go 1.27`, with no `require` or `replace` entries and no third-party dependencies.
-- [ ] `cmd/maki/main.go` and `cmd/maki/main_test.go` exist; no other command packages exist.
+- [x] `cmd/maki/main.go` and `cmd/maki/main_test.go` exist; no other command packages exist.
 - [ ] `scripts/check.sh` exists and is executable.
 - [ ] `specs/cli-contract.md`, `specs/diagnostics.md`, `specs/testing.md`, and `specs/spec-workflow.md` exist at those exact paths.
 - [ ] No `.github/workflows` directory or other hosted CI configuration was added.
@@ -42,12 +42,12 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 ## Placeholder CLI and smoke-test checks
 
-- [ ] `cmd/maki/main.go` factors behavior into a function accepting CLI arguments and stdout/stderr writers and returning an exit status; `main` supplies `os.Args`, the standard streams, and `os.Exit`.
-- [ ] The stub ignores arguments and writes exactly `maki: not implemented\n` to stderr, writes nothing to stdout, and returns status 1.
-- [ ] The stub performs no option parsing, file access, or environment-dependent behavior.
-- [ ] `TestStubReportsNotImplemented` covers a no-argument call and a call with arguments.
-- [ ] The smoke test asserts exit status 1, empty stdout, and the exact stderr text.
-- [ ] `go test ./cmd/maki -run TestStubReportsNotImplemented` passes.
+- [x] `cmd/maki/main.go` factors behavior into a function accepting CLI arguments and stdout/stderr writers and returning an exit status; `main` supplies `os.Args`, the standard streams, and `os.Exit`.
+- [x] The stub ignores arguments and writes exactly `maki: not implemented\n` to stderr, writes nothing to stdout, and returns status 1.
+- [x] The stub performs no option parsing, file access, or environment-dependent behavior.
+- [x] `TestStubReportsNotImplemented` covers a no-argument call and a call with arguments.
+- [x] The smoke test asserts exit status 1, empty stdout, and the exact stderr text.
+- [x] `go test ./cmd/maki -run TestStubReportsNotImplemented` passes.
 
 ## Local-gate checks
 
