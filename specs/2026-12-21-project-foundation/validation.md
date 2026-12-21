@@ -73,13 +73,13 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 ### Diagnostics (`specs/diagnostics.md`)
 
-- [ ] Requires source diagnostics to include the script path and 1-based line and column.
-- [ ] Requires runtime diagnostics to identify the failed operation and source location where available.
-- [ ] Requires a clear cause, useful system or tool detail, and an actionable correction where practical.
-- [ ] Requires CLI errors to name the offending input and show usage.
-- [ ] States that diagnostics go to stderr, operational failures are language or CLI diagnostics, and raw Go panics or stack traces are not diagnostics.
-- [ ] States that wording is deterministic, asserted by tests, and changed deliberately.
-- [ ] Leaves exact message rendering to the implementing phase while making this quality bar binding.
+- [x] Requires source diagnostics to include the script path and 1-based line and column.
+- [x] Requires runtime diagnostics to identify the failed operation and source location where available.
+- [x] Requires a clear cause, useful system or tool detail, and an actionable correction where practical.
+- [x] Requires CLI errors to name the offending input and show usage.
+- [x] States that diagnostics go to stderr, operational failures are language or CLI diagnostics, and raw Go panics or stack traces are not diagnostics.
+- [x] States that wording is deterministic, asserted by tests, and changed deliberately.
+- [x] Leaves exact message rendering to the implementing phase while making this quality bar binding.
 
 ### Testing (`specs/testing.md`)
 
