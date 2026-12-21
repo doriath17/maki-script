@@ -62,14 +62,14 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 ### CLI contract (`specs/cli-contract.md`)
 
-- [ ] States that the contract is documentation only in Phase 0 and that the stub is the declared exception.
-- [ ] Specifies `maki -h` and `maki --help` before the script path, printing usage to stdout, exiting 0, and running no script.
-- [ ] Specifies `maki [--] <script> [script-args...]`, including `--` ending option processing so a script path may begin with `-`.
-- [ ] Specifies that all tokens after the script path pass to the script verbatim, including option-like tokens and `--`.
-- [ ] Specifies that no arguments, an unknown pre-script option, or a missing or unreadable script path produces a stderr diagnostic and exit status 2.
-- [ ] Specifies inherited stdin, stdout, stderr, and environment; help on stdout; diagnostics on stderr.
-- [ ] Lists exit statuses `0` (normal completion or help), `1` (runtime failure with stderr diagnostic), `2` (CLI usage or script-path error), and direct mapping of explicit script exit statuses `0–255`.
-- [ ] Does not contradict `mission.md` or `tech-stack.md` or claim Phase 0 implements the contract.
+- [x] States that the contract is documentation only in Phase 0 and that the stub is the declared exception.
+- [x] Specifies `maki -h` and `maki --help` before the script path, printing usage to stdout, exiting 0, and running no script.
+- [x] Specifies `maki [--] <script> [script-args...]`, including `--` ending option processing so a script path may begin with `-`.
+- [x] Specifies that all tokens after the script path pass to the script verbatim, including option-like tokens and `--`.
+- [x] Specifies that no arguments, an unknown pre-script option, or a missing or unreadable script path produces a stderr diagnostic and exit status 2.
+- [x] Specifies inherited stdin, stdout, stderr, and environment; help on stdout; diagnostics on stderr.
+- [x] Lists exit statuses `0` (normal completion or help), `1` (runtime failure with stderr diagnostic), `2` (CLI usage or script-path error), and direct mapping of explicit script exit statuses `0–255`.
+- [x] Does not contradict `mission.md` or `tech-stack.md` or claim Phase 0 implements the contract.
 
 ### Diagnostics (`specs/diagnostics.md`)
 
