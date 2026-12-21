@@ -2,12 +2,13 @@ package tokenizer
 
 import (
 	"iter"
+	"maki/internal/common"
 	"math/bits"
 )
 
 type Token struct {
 	Tag TokenTag
-	Span Span
+	Span common.Span
 }
 
 type TokenTag int

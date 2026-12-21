@@ -1,4 +1,4 @@
-package tokenizer
+package common
 
 type Span struct {
 	Line uint
