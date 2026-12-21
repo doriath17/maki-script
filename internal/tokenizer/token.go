@@ -7,7 +7,7 @@ import (
 )
 
 type Token struct {
-	Tag TokenTag
+	Tag  TokenTag
 	Span common.Span
 }
 
@@ -19,9 +19,12 @@ const (
 	ForKw
 	IfKw
 	ElseKw
+	InKw
+	ReturnKw
+	BreakKw
+	ContinueKw
 	TrueKw
 	FalseKw
-	NullKw
 
 	// Symbols
 	Semi
@@ -29,9 +32,11 @@ const (
 	RParen
 	LBrace
 	RBrace
+	LBracket
+	RBracket
+	Comma
 	Assign
 	Dot
-	Pipe
 
 	// Comparison
 	Eq
@@ -60,80 +65,93 @@ const (
 	Ident
 
 	Eof
+	Err
 )
 
 func (t *Token) String() string {
 	switch t.Tag {
-		case DefKw:
-			return "def"
-		case LetKw:
-			return "let"
-		case ForKw:
-			return "for"
-		case IfKw:
-			return "if"
-		case ElseKw:
-			return "else"
-		case TrueKw:
-			return "true"
-		case FalseKw:
-			return "false"
-		case NullKw:
-			return "null"
-		case Semi:
-			return ";"
-		case LParen:
-			return "("
-		case RParen:
-			return ")"
-		case LBrace:
-			return "{"
-		case RBrace:
-			return "}"
-		case Assign:
-			return "="
-		case Dot:
-			return "."
-		case Pipe:
-			return "|"
-		case Eq:
-			return "=="
-		case Ne:
-			return "!="
-		case Lt:
-			return "<"
-		case Le:
-			return "<="
-		case Gt:
-			return ">"
-		case Ge:
-			return ">="
-		case AndAnd:
-			return "&&"
-		case OrOr:
-			return "||"
-		case Bang:
-			return "!"
-		case Plus:
-			return "+"
-		case Minus:
-			return "-"
-		case Asterisk:
-			return "*"
-		case Slash:
-			return "/"
-		case Percent:
-			return "%"
-		case IntLit:
-			return "int"
-		case StringLit:
-			return "string"
-		case Ident:
-			return "ident"
-		case Eof:
-			return "EOF"
-		default: 
-			return "unknown"
+	case DefKw:
+		return "def"
+	case LetKw:
+		return "let"
+	case ForKw:
+		return "for"
+	case IfKw:
+		return "if"
+	case ElseKw:
+		return "else"
+	case InKw:
+		return "in"
+	case ReturnKw:
+		return "return"
+	case BreakKw:
+		return "break"
+	case ContinueKw:
+		return "continue"
+	case TrueKw:
+		return "true"
+	case FalseKw:
+		return "false"
+	case Semi:
+		return ";"
+	case LParen:
+		return "("
+	case RParen:
+		return ")"
+	case LBrace:
+		return "{"
+	case RBrace:
+		return "}"
+	case LBracket:
+		return "["
+	case RBracket:
+		return "]"
+	case Comma:
+		return ","
+	case Assign:
+		return "="
+	case Dot:
+		return "."
+	case Eq:
+		return "=="
+	case Ne:
+		return "!="
+	case Lt:
+		return "<"
+	case Le:
+		return "<="
+	case Gt:
+		return ">"
+	case Ge:
+		return ">="
+	case AndAnd:
+		return "&&"
+	case OrOr:
+		return "||"
+	case Bang:
+		return "!"
+	case Plus:
+		return "+"
+	case Minus:
+		return "-"
+	case Asterisk:
+		return "*"
+	case Slash:
+		return "/"
+	case Percent:
+		return "%"
+	case IntLit:
+		return "int"
+	case StringLit:
+		return "string"
+	case Ident:
+		return "ident"
+	case Eof:
+		return "EOF"
+	case Err:
+		return "error"
+	default:
+		return "unknown"
 	}
 }
 
