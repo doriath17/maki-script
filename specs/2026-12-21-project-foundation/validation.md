@@ -32,7 +32,7 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 - [x] `go.mod` declares `module maki` and `go 1.27`, with no `require` or `replace` entries and no third-party dependencies.
 - [x] `cmd/maki/main.go` and `cmd/maki/main_test.go` exist; no other command packages exist.
 - [x] `scripts/check.sh` exists and is executable.
-- [ ] `specs/cli-contract.md`, `specs/diagnostics.md`, `specs/testing.md`, and `specs/spec-workflow.md` exist at those exact paths.
+- [x] `specs/cli-contract.md`, `specs/diagnostics.md`, `specs/testing.md`, and `specs/spec-workflow.md` exist at those exact paths.
 - [ ] No `.github/workflows` directory or other hosted CI configuration was added.
 - [ ] No `docs/` directory, `CONTRIBUTING.md`, PR template, or automated specification check was added.
 - [ ] `README.md` is unchanged.
@@ -92,14 +92,14 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 ### Specification workflow (`specs/spec-workflow.md`)
 
-- [ ] Treats the README and `specs/` documents as sources of truth with no silent divergence.
-- [ ] Requires documented behavior changes to update the relevant specification before or alongside implementation and tests.
-- [ ] Requires unit, fixture, or integration tests, including diagnostics and error paths, alongside the change.
-- [ ] Requires running `scripts/check.sh` and any applicable validation checklist.
-- [ ] Resolves contradictions by explicit document update rather than assuming precedence.
-- [ ] Parks out-of-V1 behavior as post-V1 instead of inserting it into a phase.
-- [ ] Records the `specs/YYYY-MM-DD-<feature-name>/` feature-spec layout with requirements, plan, and validation documents.
-- [ ] States that the workflow is documentation-only in Phase 0: no CI enforcement, PR template, or automated documentation check.
+- [x] Treats the README and `specs/` documents as sources of truth with no silent divergence.
+- [x] Requires documented behavior changes to update the relevant specification before or alongside implementation and tests.
+- [x] Requires unit, fixture, or integration tests, including diagnostics and error paths, alongside the change.
+- [x] Requires running `scripts/check.sh` and any applicable validation checklist.
+- [x] Resolves contradictions by explicit document update rather than assuming precedence.
+- [x] Parks out-of-V1 behavior as post-V1 instead of inserting it into a phase.
+- [x] Records the `specs/YYYY-MM-DD-<feature-name>/` feature-spec layout with requirements, plan, and validation documents.
+- [x] States that the workflow is documentation-only in Phase 0: no CI enforcement, PR template, or automated documentation check.
 
 ## Cross-document consistency
 
