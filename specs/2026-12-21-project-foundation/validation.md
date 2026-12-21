@@ -31,7 +31,7 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 - [x] `go.mod` declares `module maki` and `go 1.27`, with no `require` or `replace` entries and no third-party dependencies.
 - [x] `cmd/maki/main.go` and `cmd/maki/main_test.go` exist; no other command packages exist.
-- [ ] `scripts/check.sh` exists and is executable.
+- [x] `scripts/check.sh` exists and is executable.
 - [ ] `specs/cli-contract.md`, `specs/diagnostics.md`, `specs/testing.md`, and `specs/spec-workflow.md` exist at those exact paths.
 - [ ] No `.github/workflows` directory or other hosted CI configuration was added.
 - [ ] No `docs/` directory, `CONTRIBUTING.md`, PR template, or automated specification check was added.
@@ -51,12 +51,12 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 ## Local-gate checks
 
-- [ ] `scripts/check.sh` uses a POSIX-compatible shell shebang, `set -eu`, and root resolution based on the script location.
-- [ ] The script runs formatting, vetting, tests, and the `cmd/maki` build in that order.
-- [ ] The formatting step lists offending files and exits non-zero when `gofmt` reports unformatted Go source.
-- [ ] The build output goes to a temporary directory outside the repository, and a trap removes it on success and failure.
-- [ ] The script exits 0 only when all four checks succeed.
-- [ ] No hosted CI configuration duplicates or replaces the local gate.
+- [x] `scripts/check.sh` uses a POSIX-compatible shell shebang, `set -eu`, and root resolution based on the script location.
+- [x] The script runs formatting, vetting, tests, and the `cmd/maki` build in that order.
+- [x] The formatting step lists offending files and exits non-zero when `gofmt` reports unformatted Go source.
+- [x] The build output goes to a temporary directory outside the repository, and a trap removes it on success and failure.
+- [x] The script exits 0 only when all four checks succeed.
+- [x] No hosted CI configuration duplicates or replaces the local gate.
 
 ## Convention-document checklist
 
