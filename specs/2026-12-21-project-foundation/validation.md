@@ -29,7 +29,7 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 ## Scope and artifact checklist
 
-- [ ] `go.mod` declares `module maki` and `go 1.27`, with no `require` or `replace` entries and no third-party dependencies.
+- [x] `go.mod` declares `module maki` and `go 1.27`, with no `require` or `replace` entries and no third-party dependencies.
 - [ ] `cmd/maki/main.go` and `cmd/maki/main_test.go` exist; no other command packages exist.
 - [ ] `scripts/check.sh` exists and is executable.
 - [ ] `specs/cli-contract.md`, `specs/diagnostics.md`, `specs/testing.md`, and `specs/spec-workflow.md` exist at those exact paths.
