@@ -83,12 +83,12 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 ### Testing (`specs/testing.md`)
 
-- [ ] Requires unit tests using only the standard `testing` package, colocated with the package under test.
-- [ ] Requires fixture-based tests for accepted and rejected source programs, expected execution outcomes, and expected diagnostics.
-- [ ] Requires integration tests with isolated temporary directories, controlled explicit environments, deterministic local commands, cleanup, and no host-state or external-network dependence.
-- [ ] Requires success, diagnostic, and failure paths to be covered where relevant.
-- [ ] States that Phase 0 adds only the smoke test and defers fixture, integration, and helper infrastructure.
-- [ ] Restricts test tooling to the Go standard library.
+- [x] Requires unit tests using only the standard `testing` package, colocated with the package under test.
+- [x] Requires fixture-based tests for accepted and rejected source programs, expected execution outcomes, and expected diagnostics.
+- [x] Requires integration tests with isolated temporary directories, controlled explicit environments, deterministic local commands, cleanup, and no host-state or external-network dependence.
+- [x] Requires success, diagnostic, and failure paths to be covered where relevant.
+- [x] States that Phase 0 adds only the smoke test and defers fixture, integration, and helper infrastructure.
+- [x] Restricts test tooling to the Go standard library.
 
 ### Specification workflow (`specs/spec-workflow.md`)
 
