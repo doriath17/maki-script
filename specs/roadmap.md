@@ -17,26 +17,35 @@ Each task includes its tests and any necessary documentation. Behavior changes a
 
 **Done when:** the project builds on Linux, required checks run, and the CLI, testing, and specification conventions are documented.
 
-## Phase 1 — Source frontend
+## Phase 1 — Tokenizer
 
-**Goal:** accept the complete V1 source syntax into a source-located AST and reject invalid source with clear diagnostics.
+**Goal:** convert UTF-8 source into source-located tokens and reject invalid lexical input with clear diagnostics.
 
 1. Define UTF-8 input handling and the source-location model used by all diagnostics.
 2. Tokenize keywords, operators, punctuation, and ASCII-only identifiers, rejecting non-ASCII identifiers.
 3. Tokenize ASCII-only numeric literals and report malformed forms.
 4. Tokenize string literals containing Unicode, including escape handling and malformed-literal diagnostics.
 5. Tokenize comments containing Unicode and keep them semantically invisible.
-6. Implement newline-based statement termination, including its exceptions and the block-opening restriction.
-7. Parse struct and function declarations, fields, parameters, and return types.
-8. Parse type expressions covering primitives, vectors, and named types.
-9. Parse statements covering bindings, returns, conditionals, loops, jumps, assignments, and expression statements.
-10. Parse expressions with the specified precedence, calls, indexing, field access, literals, grouping, and fallback forms.
-11. Report invalid or ambiguous constructs with targeted syntax diagnostics.
-12. Add valid and invalid syntax fixtures, including Unicode lexical cases and newline-termination edge cases.
+6. Implement newline-based statement-termination insertion, including its exceptions.
+7. Add valid and invalid tokenizer fixtures, including Unicode lexical cases, malformed literals, and newline-insertion edge cases.
 
-**Done when:** every V1 syntactic form has parser coverage, invalid forms produce tested diagnostics, and the Unicode/ASCII lexical rules are enforced.
+**Done when:** every V1 lexical form produces source-located tokens, invalid lexical input produces tested diagnostics, and the Unicode/ASCII lexical and newline-insertion rules are enforced.
 
-## Phase 2 — Static analysis
+## Phase 2 — Parser
+
+**Goal:** accept the complete V1 source syntax into a source-located AST and reject invalid source with clear diagnostics.
+
+1. Parse struct and function declarations, fields, parameters, and return types.
+2. Parse type expressions covering primitives, vectors, and named types.
+3. Parse statements covering bindings, returns, conditionals, loops, jumps, assignments, and expression statements.
+4. Parse expressions with the specified precedence, calls, indexing, field access, literals, grouping, and fallback forms.
+5. Consume tokenizer-inserted statement terminators and enforce the same-line block-opening restriction for `if`, `for`, and `def`.
+6. Report invalid or ambiguous constructs with targeted syntax diagnostics.
+7. Add valid and invalid parser fixtures, including newline-termination edge cases and block-opening violations.
+
+**Done when:** every V1 syntactic form has source-located AST coverage, invalid forms produce tested diagnostics, and the statement-termination and block-opening restrictions are enforced.
+
+## Phase 3 — Static analysis
 
 **Goal:** resolve every valid program into a typed representation and reject every statically invalid program before execution.
 
@@ -52,7 +61,7 @@ Each task includes its tests and any necessary documentation. Behavior changes a
 
 **Done when:** valid programs yield a fully resolved typed program, invalid programs fail before execution, and each static rule has positive and negative fixtures.
 
-## Phase 3 — Core execution
+## Phase 4 — Core execution
 
 **Goal:** execute the language's non-system behavior directly from a resolved typed program.
 
@@ -69,7 +78,7 @@ Each task includes its tests and any necessary documentation. Behavior changes a
 
 **Done when:** all V1 language constructs outside system operations execute correctly, runtime failures follow the error contract, and no semantic analysis occurs at runtime.
 
-## Phase 4 — System operations
+## Phase 5 — System operations
 
 **Goal:** let scripts interact with the Linux environment through the V1 built-ins with defined failure behavior.
 
@@ -85,7 +94,7 @@ Each task includes its tests and any necessary documentation. Behavior changes a
 
 **Done when:** scripts can use every V1 system operation, failures and fallbacks are tested, and integration tests leave no dependence on the host environment.
 
-## Phase 5 — Practical validation
+## Phase 6 — Practical validation
 
 **Goal:** prove that Maki is useful for its intended scripts and use that experience to refine the working specification.
 
@@ -100,7 +109,7 @@ Each task includes its tests and any necessary documentation. Behavior changes a
 
 **Done when:** the example and representative scripts pass, user documentation covers the V1 surface, and every practical issue found is either resolved, documented as a deliberate decision, or recorded as post-V1.
 
-## Phase 6 — V1 stabilization and release
+## Phase 7 — V1 stabilization and release
 
 **Goal:** close V1 against its specification and deliver the supported binary.
 

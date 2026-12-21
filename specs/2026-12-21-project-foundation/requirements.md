@@ -6,7 +6,7 @@ Phase 0 is the first delivery phase in the [Maki roadmap](../roadmap.md). Its go
 
 Maki is a small, statically typed scripting language for Linux build, system, and automation scripts. V1 is implemented entirely in Go with the standard library, ships as a single `maki` executable, and runs an in-process frontend and tree-walk interpreter. The CLI owns invocation, streams, and process exit status, while language and system facilities stay behind explicit boundaries ([mission.md](../mission.md), [tech-stack.md](../tech-stack.md)).
 
-This specification bounds only Phase 0. Later phases add the source frontend, static analysis, execution, system operations, practical validation, and release work. Phase 0 must avoid pre-empting those phases while making their conventions and build pipeline explicit.
+This specification bounds only Phase 0. Later phases add the tokenizer, parser, static analysis, execution, system operations, practical validation, and release work. Phase 0 must avoid pre-empting those phases while making their conventions and build pipeline explicit.
 
 ## Scope
 
@@ -71,7 +71,7 @@ This specification bounds only Phase 0. Later phases add the source frontend, st
 
 ## Explicit non-goals
 
-- **Language implementation.** No lexer, parser, AST, semantic analysis, type system, runtime values, interpreter, `Vec` or `String` behavior, or system built-ins. Those belong to Phases 1–4.
+- **Language implementation.** No lexer, parser, AST, semantic analysis, type system, runtime values, interpreter, `Vec` or `String` behavior, or system built-ins. Those belong to Phases 1–5.
 - **CLI implementation.** No argument parser, help rendering, script-path validation, script execution, exit-status translation, or `--version` handling. Phase 0 only documents the planned contract and ships the fixed placeholder stub.
 - **Test infrastructure.** No fixture directories, integration-test harness, helper packages, or placeholder packages. Only the single stub smoke test is added.
 - **Hosted CI and extra tooling.** No GitHub Actions or other hosted workflow, no third-party modules or tools, and no additional build system beyond `scripts/check.sh`.
@@ -82,7 +82,7 @@ This specification bounds only Phase 0. Later phases add the source frontend, st
 ## Key decisions
 
 1. **Module identity and Go pinning.** The module is `maki` with `go 1.27`, validated on any Go 1.27.x toolchain. This keeps local import paths simple and avoids tying the not-yet-published repository to a hosting path. Standard-library-only code is a V1 constraint, not a future aspiration.
-2. **A placeholder executable, not a partial CLI.** A buildable `cmd/maki` proves the module and build checks work. Keeping it deliberately non-functional prevents Phase 0 from implementing Phase 4 behavior or creating a second, conflicting CLI contract.
+2. **A placeholder executable, not a partial CLI.** A buildable `cmd/maki` proves the module and build checks work. Keeping it deliberately non-functional prevents Phase 0 from implementing Phase 5 behavior or creating a second, conflicting CLI contract.
 3. **CLI contract documented now, implemented later.** The planned contract fixes invocation, help precedence, `--` handling, verbatim script arguments, stream and environment inheritance, and the 0/1/2 exit-status split, including direct mapping of explicit script exits in 0–255. This gives later phases a stable target without writing parser code now.
 4. **Permanent conventions under `specs/`.** The README remains the language definition. The four convention documents sit beside the roadmap and technical constraints instead of introducing a separate `docs/` hierarchy or contributor file.
 5. **Local gate only.** `scripts/check.sh` is the single definition of the required Linux checks. No hosted CI is configured, and local output plus review is the validation evidence.
