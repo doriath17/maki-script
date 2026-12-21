@@ -18,14 +18,14 @@ Run on Linux with a Go 1.27.x toolchain. Commands 3–6 run from the repository 
 
 Each Phase 0 roadmap task must map to an artifact and evidence:
 
-| Roadmap task | Required artifact | Evidence |
-| --- | --- | --- |
-| 1. Initialize the module, layout, and pinned toolchain | `go.mod`, `cmd/maki/main.go`, `cmd/maki/main_test.go` | Required commands 1, 5, and 6; stub/smoke-test checks; scope checklist |
-| 2. Configure Linux checks for formatting, vetting, tests, and builds | `scripts/check.sh` | Required commands 2–4 and 7; local-gate checks |
-| 3. Define the CLI contract | `specs/cli-contract.md` | CLI-contract checklist |
-| 4. Set the diagnostic quality bar | `specs/diagnostics.md` | Diagnostics checklist |
-| 5. Define the testing layers | `specs/testing.md` | Testing checklist |
-| 6. Establish the specification-change workflow | `specs/spec-workflow.md` | Specification-workflow checklist |
+| Roadmap task                                                         | Required artifact                                     | Evidence                                                               |
+| -------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------------------- |
+| 1. Initialize the module, layout, and pinned toolchain               | `go.mod`, `cmd/maki/main.go`, `cmd/maki/main_test.go` | Required commands 1, 5, and 6; stub/smoke-test checks; scope checklist |
+| 2. Configure Linux checks for formatting, vetting, tests, and builds | `scripts/check.sh`                                    | Required commands 2–4 and 7; local-gate checks                         |
+| 3. Define the CLI contract                                           | `specs/cli-contract.md`                               | CLI-contract checklist                                                 |
+| 4. Set the diagnostic quality bar                                    | `specs/diagnostics.md`                                | Diagnostics checklist                                                  |
+| 5. Define the testing layers                                         | `specs/testing.md`                                    | Testing checklist                                                      |
+| 6. Establish the specification-change workflow                       | `specs/spec-workflow.md`                              | Specification-workflow checklist                                       |
 
 ## Scope and artifact checklist
 
@@ -33,12 +33,12 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 - [x] `cmd/maki/main.go` and `cmd/maki/main_test.go` exist; no other command packages exist.
 - [x] `scripts/check.sh` exists and is executable.
 - [x] `specs/cli-contract.md`, `specs/diagnostics.md`, `specs/testing.md`, and `specs/spec-workflow.md` exist at those exact paths.
-- [ ] No `.github/workflows` directory or other hosted CI configuration was added.
-- [ ] No `docs/` directory, `CONTRIBUTING.md`, PR template, or automated specification check was added.
-- [ ] `README.md` is unchanged.
-- [ ] No `go.sum`, built `maki` binary, temp directory, or other generated artifact is present in the tree.
-- [ ] No fixture directories, integration harness, shared test helper package, `internal/` package, or empty placeholder directory was added.
-- [ ] No behavior beyond the placeholder stub exists: no argument parser, help renderer, script loader, lexer, parser, semantic analyzer, interpreter, or system built-in.
+- [x] No `.github/workflows` directory or other hosted CI configuration was added.
+- [x] No `docs/` directory, `CONTRIBUTING.md`, PR template, or automated specification check was added.
+- [x] `README.md` is unchanged.
+- [x] No `go.sum`, built `maki` binary, temp directory, or other generated artifact is present in the tree.
+- [x] No fixture directories, integration harness, shared test helper package, `internal/` package, or empty placeholder directory was added.
+- [x] No behavior beyond the placeholder stub exists: no argument parser, help renderer, script loader, lexer, parser, semantic analyzer, interpreter, or system built-in.
 
 ## Placeholder CLI and smoke-test checks
 
@@ -103,10 +103,10 @@ Each Phase 0 roadmap task must map to an artifact and evidence:
 
 ## Cross-document consistency
 
-- [ ] All documents agree on module path `maki`, Go 1.27, the standard-library-only rule, local gate only, and the Phase 0 stub exception.
-- [ ] No document asks for a hosted CI workflow, a `docs/` directory, `CONTRIBUTING.md`, or README changes.
-- [ ] No document promises language or CLI behavior as implemented in Phase 0.
-- [ ] Every roadmap Phase 0 task appears in the traceability table and has no unchecked criterion.
+- [x] All documents agree on module path `maki`, Go 1.27, the standard-library-only rule, local gate only, and the Phase 0 stub exception.
+- [x] No document asks for a hosted CI workflow, a `docs/` directory, `CONTRIBUTING.md`, or README changes.
+- [x] No document promises language or CLI behavior as implemented in Phase 0.
+- [x] Every roadmap Phase 0 task appears in the traceability table and has no unchecked criterion.
 
 ## Merge blockers
 
