@@ -4,7 +4,7 @@ import "maki/internal/common"
 
 type Expr interface {
 	GetSpan() common.Span
-	exprNode() 
+	exprNode()
 }
 
 // ==========================================
@@ -20,10 +20,10 @@ const (
 )
 
 type LiteralExpr struct {
-	Span common.Span
-	Kind LiteralKind
-	Int int
-	Bool bool
+	Span   common.Span
+	Kind   LiteralKind
+	Int    int64
+	Bool   bool
 	String string
 }
 
@@ -36,21 +36,37 @@ type IdentifierExpr struct {
 }
 
 type CallExpr struct {
-	Span common.Span
+	Span   common.Span
 	Callee Expr
-	Args []Expr
+	Args   []Expr
 }
 
 type FieldAccessExpr struct {
-	Span common.Span
+	Span          common.Span
+	Target        Expr
+	FieldNameSpan common.Span
+}
+
+type IndexExpr struct {
+	Span   common.Span
 	Target Expr
-	Field Expr
+	Index  Expr
+}
+
+type FieldInit struct {
+	NameSpan common.Span
+	Value    Expr
 }
 
 type ObjectLiteralExpr struct {
-	NameSpan common.Span
-	Span common.Span
-	Fields map[string]Expr
+	TypeNameSpan common.Span
+	Span         common.Span
+	Fields       []FieldInit
+}
+
+type ArrayLiteralExpr struct {
+	Span     common.Span
+	Elements []Expr
 }
 
 type ErrorExpr struct {
@@ -80,16 +96,17 @@ const (
 )
 
 type BinaryExpr struct {
-	// The span of the binary operator (the entire expression)
-	Span common.Span
-	Op BinaryOp
-	Left Expr
+	// Span covers the entire binary expression.
+	Span  common.Span
+	Op    BinaryOp
+	Left  Expr
 	Right Expr
 }
 
 // ==========================================
 // Unary Operator
 // ==========================================
+
 type UnaryOp uint8
 
 const (
@@ -99,7 +116,7 @@ const (
 
 type UnaryExpr struct {
 	Span common.Span
-	Op UnaryOp
+	Op   UnaryOp
 	Expr Expr
 }
 
@@ -107,19 +124,24 @@ type UnaryExpr struct {
 // Marker Method
 // ==========================================
 
-func (*LiteralExpr) exprNode() {}
-func (e *LiteralExpr) GetSpan() common.Span { return e.Span }
-func (*IdentifierExpr) exprNode() {}
-func (e *IdentifierExpr) GetSpan() common.Span { return e.Span }
-func (*CallExpr) exprNode() {}
-func (e *CallExpr) GetSpan() common.Span { return e.Span }
-func (*FieldAccessExpr) exprNode() {}
-func (e *FieldAccessExpr) GetSpan() common.Span { return e.Span }
+func (*LiteralExpr) exprNode()       {}
+func (*IdentifierExpr) exprNode()    {}
+func (*CallExpr) exprNode()          {}
+func (*FieldAccessExpr) exprNode()   {}
+func (*IndexExpr) exprNode()         {}
 func (*ObjectLiteralExpr) exprNode() {}
+func (*ArrayLiteralExpr) exprNode()  {}
+func (*ErrorExpr) exprNode()         {}
+func (*BinaryExpr) exprNode()        {}
+func (*UnaryExpr) exprNode()         {}
+
+func (e *LiteralExpr) GetSpan() common.Span       { return e.Span }
+func (e *IdentifierExpr) GetSpan() common.Span    { return e.Span }
+func (e *CallExpr) GetSpan() common.Span          { return e.Span }
+func (e *FieldAccessExpr) GetSpan() common.Span   { return e.Span }
+func (e *IndexExpr) GetSpan() common.Span         { return e.Span }
 func (e *ObjectLiteralExpr) GetSpan() common.Span { return e.Span }
-func (*ErrorExpr) exprNode() {}
-func (e *ErrorExpr) GetSpan() common.Span { return e.Span }
-func (*BinaryExpr) exprNode() {}
-func (e *BinaryExpr) GetSpan() common.Span { return e.Span }
-func (*UnaryExpr) exprNode() {}
-func (e *UnaryExpr) GetSpan() common.Span { return e.Span }
+func (e *ArrayLiteralExpr) GetSpan() common.Span  { return e.Span }
+func (e *ErrorExpr) GetSpan() common.Span         { return e.Span }
+func (e *BinaryExpr) GetSpan() common.Span        { return e.Span }
+func (e *UnaryExpr) GetSpan() common.Span         { return e.Span }
