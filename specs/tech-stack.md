@@ -57,6 +57,14 @@ The following constraints preserve the separation shown above:
 - **Thin CLI boundary.** Command-line parsing, stream wiring, and final exit status stay outside the language pipeline. Language evaluation produces outcomes and diagnostics that the CLI presents.
 - **System boundary.** Commands, environment access, and filesystem operations are accessed through explicitly separated runtime facilities rather than being scattered through parsing, semantic analysis, or unrelated evaluator code. This keeps side effects testable in isolation and makes the Linux-only contract visible.
 
+## Syntax-error recovery and poisoned ASTs
+
+The parser recovers from syntax errors so one malformed expression does not hide unrelated diagnostics or discard the rest of the script. A recovered AST is syntactically invalid and contains `ast.ErrorExpr` poison nodes where syntax failed. Parse functions still identify genuine synchronization boundaries: reaching a delimiter owned by an outer construct transfers recovery responsibility to that construct rather than consuming its delimiter.
+
+Semantic analysis must accept ASTs containing poison nodes. A poisoned expression has an unknown type compatible with every expected type, and checks whose outcome depends only on that missing type are suppressed. A symbol initialized from a poisoned expression remains bound with poisoned type so later uses do not produce cascading "unknown name" or type-mismatch diagnostics. Independent, unpoisoned expressions are still analyzed. Poison suppresses only consequences of an already reported syntax error; it never makes an invalid program executable. No typed program is produced for an AST with parser diagnostics.
+
+The exact parser conventions and poisoning rules are documented in the parser package so the parser and semantic analyzer share one contract.
+
 ## Errors and trust model
 
 - System and runtime operations fail fast by default. A failure stops script execution after a clear diagnostic on standard error and results in a non-zero process exit status.

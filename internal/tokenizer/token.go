@@ -59,8 +59,8 @@ const (
 	Percent
 
 	// Literals
-	IntLit
-	StringLit
+	LitInt
+	LitString
 
 	Ident
 
@@ -69,7 +69,11 @@ const (
 )
 
 func (t *Token) String() string {
-	switch t.Tag {
+	return t.Tag.String()
+}
+
+func (t TokenTag) String() string {
+	switch t {
 	case DefKw:
 		return "def"
 	case LetKw:
@@ -140,9 +144,9 @@ func (t *Token) String() string {
 		return "/"
 	case Percent:
 		return "%"
-	case IntLit:
+	case LitInt:
 		return "int"
-	case StringLit:
+	case LitString:
 		return "string"
 	case Ident:
 		return "ident"

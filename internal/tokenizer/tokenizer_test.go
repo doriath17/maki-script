@@ -165,7 +165,7 @@ func TestTokenizeSpansAndPositions(t *testing.T) {
 			tok(LetKw, 1, 1, 0, 3),
 			tok(Ident, 1, 5, 4, 1),
 			tok(Assign, 1, 7, 6, 1),
-			tok(IntLit, 1, 9, 8, 2),
+			tok(LitInt, 1, 9, 8, 2),
 			tok(Semi, 1, 11, 10, 0),
 			tok(Eof, 2, 1, 11, 0),
 		})
@@ -220,8 +220,8 @@ func TestTokenizeAutomaticSemicolonInsertion(t *testing.T) {
 			want []TokenTag
 		}{
 			{name: "identifier", src: "x\n", want: []TokenTag{Ident, Semi, Eof}},
-			{name: "integer literal", src: "1\n", want: []TokenTag{IntLit, Semi, Eof}},
-			{name: "string literal", src: "\"s\"\n", want: []TokenTag{StringLit, Semi, Eof}},
+			{name: "integer literal", src: "1\n", want: []TokenTag{LitInt, Semi, Eof}},
+			{name: "string literal", src: "\"s\"\n", want: []TokenTag{LitString, Semi, Eof}},
 			{name: "true", src: "true\n", want: []TokenTag{TrueKw, Semi, Eof}},
 			{name: "false", src: "false\n", want: []TokenTag{FalseKw, Semi, Eof}},
 			{name: "right parenthesis", src: "(x)\n", want: []TokenTag{LParen, Ident, RParen, Semi, Eof}},
@@ -372,7 +372,7 @@ func TestTokenizeStringLiterals(t *testing.T) {
 			t.Run(tt.name, func(t *testing.T) {
 				out := Tokenize(tt.src)
 
-				assertTokenTags(t, out.Tokens, StringLit, Semi, Eof)
+				assertTokenTags(t, out.Tokens, LitString, Semi, Eof)
 				if got, want := out.Tokens[0].Span, (common.Span{Line: 1, Col: 1, Pos: 0, Len: uint(len(tt.src))}); got != want {
 					t.Errorf("string span = %+v, want %+v", got, want)
 				}
@@ -440,7 +440,7 @@ func TestTokenizeIntegerLiterals(t *testing.T) {
 			t.Run(src, func(t *testing.T) {
 				out := Tokenize(src)
 
-				assertTokenTags(t, out.Tokens, IntLit, Semi, Eof)
+				assertTokenTags(t, out.Tokens, LitInt, Semi, Eof)
 				if got, want := out.Tokens[0].Span, (common.Span{Line: 1, Col: 1, Pos: 0, Len: uint(len(src))}); got != want {
 					t.Errorf("integer span = %+v, want %+v", got, want)
 				}
@@ -453,7 +453,7 @@ func TestTokenizeIntegerLiterals(t *testing.T) {
 		out := Tokenize("1.")
 
 		assertTokens(t, out.Tokens, []Token{
-			tok(IntLit, 1, 1, 0, 1),
+			tok(LitInt, 1, 1, 0, 1),
 			tok(Dot, 1, 2, 1, 1),
 			tok(Eof, 1, 3, 2, 0),
 		})
