@@ -89,10 +89,17 @@ func (p *parser) parseExpr() (ast.Expr, error) {
 // parseExprWithoutStructLiterals parses an expression in an if or for header.
 // Parenthesized expressions temporarily re-enable struct literals.
 func (p *parser) parseExprWithoutStructLiterals() (ast.Expr, error) {
+	return p.parseExprInHeader("")
+}
+
+func (p *parser) parseExprInHeader(header string) (ast.Expr, error) {
 	previous := p.disallowStructLiterals
+	previousKind := p.headerKind
 	p.disallowStructLiterals = true
+	p.headerKind = header
 	defer func() {
 		p.disallowStructLiterals = previous
+		p.headerKind = previousKind
 	}()
 
 	return p.parseExpr()
@@ -407,6 +414,18 @@ func (p *parser) parseExprList(
 			return result
 		}
 
+		if p.disallowStructLiterals && p.check(tokenizer.LBrace) {
+			p.report(structLiteralInHeader(p.peek().Span, p.headerKind))
+			result.validShape = false
+			if p.skipBalancedBraces() {
+				if p.check(tokenizer.Comma) {
+					p.advance()
+				}
+				continue
+			}
+			return result
+		}
+
 		expected := "',' or '" + closerText + "'"
 		p.report(unexpectedToken(p.peek(), p.src, expected))
 		result.validShape = false
@@ -423,6 +442,33 @@ func (p *parser) parseExprList(
 		// problems, but the structural failure still poisons the construct.
 		p.advance()
 	}
+}
+
+// skipBalancedBraces consumes a brace-delimited block starting at the current
+// LBrace, including nested braces. It is used to step over a misplaced struct
+// literal in an if/for header without misinterpreting the inner '}' as the
+// enclosing block's closer.
+func (p *parser) skipBalancedBraces() bool {
+	if !p.check(tokenizer.LBrace) {
+		return false
+	}
+	depth := 0
+	for !p.isAtEnd() {
+		switch p.peek().Tag {
+		case tokenizer.LBrace:
+			depth++
+			p.advance()
+		case tokenizer.RBrace:
+			depth--
+			p.advance()
+			if depth == 0 {
+				return true
+			}
+		default:
+			p.advance()
+		}
+	}
+	return false
 }
 
 // recoverExprList synchronizes to one of sync's boundaries. It reports

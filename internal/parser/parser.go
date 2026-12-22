@@ -21,6 +21,10 @@ type parser struct {
 	// An unparenthesized IDENT "{" is otherwise ambiguous with the header's
 	// opening brace. Grouping temporarily clears this flag.
 	disallowStructLiterals bool
+
+	// headerKind is "if" or "for" while parsing a header expression. It is
+	// used only to select the context of ParseErrStructLiteralInHeader.
+	headerKind string
 }
 
 func (p *parser) peek() tokenizer.Token {
