@@ -58,7 +58,7 @@ func (t *tokenizer) can_insert_semi() bool {
 	}
 
 	switch t.last {
-	case Ident, IntLit, StringLit, TrueKw, FalseKw,
+	case Ident, LitInt, LitString, TrueKw, FalseKw,
 		RParen, RBracket, RBrace,
 		ReturnKw, BreakKw, ContinueKw:
 		return true
@@ -259,7 +259,7 @@ func (t *tokenizer) classify_string(start startPos) Token {
 		}
 		if r == '"' {
 			t.advance()
-			return t.make_token(StringLit, start)
+			return t.make_token(LitString, start)
 		}
 		if r == '\\' {
 			t.advance()
@@ -320,7 +320,7 @@ func (t *tokenizer) classify_int(start startPos) Token {
 		}
 	}
 
-	return t.make_token(IntLit, start)
+	return t.make_token(LitInt, start)
 }
 
 func (t *tokenizer) classify_identifier(start startPos) Token {

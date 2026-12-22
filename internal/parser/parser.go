@@ -6,16 +6,21 @@ import (
 )
 
 type parser struct {
-	src string
+	src    string
 	tokens []tokenizer.Token
 
 	// The current position of the parser within the token stream.
-    //
-    // `pos` points to the current token in the token stream and,
-    // it stops on the `Eof` token:
-    // `pos` is always pointing to a valid token within the stream, or the EOF token at the end.
-	pos int
+	//
+	// `pos` points to the current token in the token stream and,
+	// it stops on the `Eof` token:
+	// `pos` is always pointing to a valid token within the stream, or the EOF token at the end.
+	pos         int
 	diagnostics []common.Diag
+
+	// disallowStructLiterals is set while parsing an if or for header.
+	// An unparenthesized IDENT "{" is otherwise ambiguous with the header's
+	// opening brace. Grouping temporarily clears this flag.
+	disallowStructLiterals bool
 }
 
 func (p *parser) peek() tokenizer.Token {
@@ -26,11 +31,18 @@ func (p *parser) isAtEnd() bool {
 	return p.peek().Tag == tokenizer.Eof
 }
 
+func (p *parser) peekNext() tokenizer.Token {
+	if p.pos+1 >= len(p.tokens) {
+		return p.tokens[len(p.tokens)-1]
+	}
+	return p.tokens[p.pos+1]
+}
+
 func (p *parser) check(expectedTag tokenizer.TokenTag) bool {
 	return p.peek().Tag == expectedTag
 }
 
-// Advance `pos`. 
+// Advance `pos`.
 // This function guarantees the following invariant:
 // **`pos` must never move past the terminal EOF token**.
 //
@@ -44,7 +56,7 @@ func (p *parser) advance() tokenizer.Token {
 	p.pos++
 	return tok
 }
- 
+
 func (p *parser) report(diag common.Diag) {
 	p.diagnostics = append(p.diagnostics, diag)
 }

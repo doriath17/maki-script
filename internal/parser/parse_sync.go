@@ -29,7 +29,6 @@ func (p *parser) syncTo(boundaries tokenizer.TokenTagSet) bool {
 			return true
 		}
 		p.advance()
-	} 
+	}
 	return false
-} 
-
+}

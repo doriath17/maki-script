@@ -170,8 +170,8 @@ func TestCanInsertSemi(t *testing.T) {
 
 	eligible := map[TokenTag]bool{
 		Ident:      true,
-		IntLit:     true,
-		StringLit:  true,
+		LitInt:     true,
+		LitString:  true,
 		TrueKw:     true,
 		FalseKw:    true,
 		RParen:     true,

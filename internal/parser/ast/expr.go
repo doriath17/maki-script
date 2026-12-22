@@ -58,6 +58,19 @@ type FieldInit struct {
 	Value    Expr
 }
 
+// FallbackExpr is an expression with an explicit fallback.
+//
+// It represents the "else" fallback form. Value is evaluated first; when it
+// fails, Fallback is evaluated instead. A chain is represented by nesting
+// FallbackExpr values on the left:
+//
+//	a else b else c  ==  (a else b) else c
+type FallbackExpr struct {
+	Span     common.Span
+	Value    Expr
+	Fallback Expr
+}
+
 type ObjectLiteralExpr struct {
 	TypeNameSpan common.Span
 	Span         common.Span
@@ -69,6 +82,12 @@ type ArrayLiteralExpr struct {
 	Elements []Expr
 }
 
+// ErrorExpr is a poisoned expression placeholder.
+//
+// The parser inserts it where syntax failed. Semantic analysis must treat it as
+// compatible with every type and suppress diagnostics that depend only on the
+// missing value. An AST containing ErrorExpr is syntactically invalid and must
+// never be executed.
 type ErrorExpr struct {
 	Span common.Span
 }
@@ -130,6 +149,7 @@ func (*CallExpr) exprNode()          {}
 func (*FieldAccessExpr) exprNode()   {}
 func (*IndexExpr) exprNode()         {}
 func (*ObjectLiteralExpr) exprNode() {}
+func (*FallbackExpr) exprNode()      {}
 func (*ArrayLiteralExpr) exprNode()  {}
 func (*ErrorExpr) exprNode()         {}
 func (*BinaryExpr) exprNode()        {}
@@ -141,6 +161,7 @@ func (e *CallExpr) GetSpan() common.Span          { return e.Span }
 func (e *FieldAccessExpr) GetSpan() common.Span   { return e.Span }
 func (e *IndexExpr) GetSpan() common.Span         { return e.Span }
 func (e *ObjectLiteralExpr) GetSpan() common.Span { return e.Span }
+func (e *FallbackExpr) GetSpan() common.Span      { return e.Span }
 func (e *ArrayLiteralExpr) GetSpan() common.Span  { return e.Span }
 func (e *ErrorExpr) GetSpan() common.Span         { return e.Span }
 func (e *BinaryExpr) GetSpan() common.Span        { return e.Span }

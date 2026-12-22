@@ -45,8 +45,8 @@ func TestTokenString(t *testing.T) {
 		{Asterisk, "*"},
 		{Slash, "/"},
 		{Percent, "%"},
-		{IntLit, "int"},
-		{StringLit, "string"},
+		{LitInt, "int"},
+		{LitString, "string"},
 		{Ident, "ident"},
 		{Eof, "EOF"},
 		{Err, "error"},
@@ -115,7 +115,7 @@ func TestTokenTagSetBuilders(t *testing.T) {
 	base := NewTokenTagSet(DefKw, DefKw)
 	with := base.With(Eof)
 	without := with.Without(DefKw)
-	union := NewTokenTagSet(Plus).Union(NewTokenTagSet(Eof, StringLit))
+	union := NewTokenTagSet(Plus).Union(NewTokenTagSet(Eof, LitString))
 
 	if !base.Contains(DefKw) || base.Contains(Eof) {
 		t.Errorf("base set changed or missing tag: %+v", base)
@@ -126,7 +126,7 @@ func TestTokenTagSetBuilders(t *testing.T) {
 	if without.Contains(DefKw) || !without.Contains(Eof) {
 		t.Errorf("Without result wrong tags: %+v", without)
 	}
-	for _, tag := range []TokenTag{Plus, Eof, StringLit} {
+	for _, tag := range []TokenTag{Plus, Eof, LitString} {
 		if !union.Contains(tag) {
 			t.Errorf("Union missing tag %v", tag)
 		}

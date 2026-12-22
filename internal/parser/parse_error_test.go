@@ -150,7 +150,7 @@ func TestDescribeToken(t *testing.T) {
 		{
 			name: "integer literal",
 			tok: tokenizer.Token{
-				Tag:  tokenizer.IntLit,
+				Tag:  tokenizer.LitInt,
 				Span: common.Span{Line: 1, Col: 9, Pos: 8, Len: 2},
 			},
 			want: "integer literal '42'",
@@ -158,7 +158,7 @@ func TestDescribeToken(t *testing.T) {
 		{
 			name: "string literal",
 			tok: tokenizer.Token{
-				Tag:  tokenizer.StringLit,
+				Tag:  tokenizer.LitString,
 				Span: common.Span{Line: 1, Col: 12, Pos: 11, Len: 7},
 			},
 			want: "string literal \"hello\"",

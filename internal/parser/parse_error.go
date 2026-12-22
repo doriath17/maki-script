@@ -38,6 +38,11 @@ const (
 	// ParseErrStructLiteralInHeader reports a struct literal used directly in an
 	// if or for header.
 	ParseErrStructLiteralInHeader
+
+	// ParseErrInvalidLiteral reports a literal that the tokenizer recognized but
+	// that cannot be represented by the parser, such as an overflowing integer
+	// or a string containing an unsupported escape.
+	ParseErrInvalidLiteral
 )
 
 // ParseError describes a syntax error encountered while parsing. It implements
@@ -71,6 +76,8 @@ func (e ParseError) Title() string {
 		return "Misplaced Opening Brace"
 	case ParseErrStructLiteralInHeader:
 		return "Misplaced Struct Literal"
+	case ParseErrInvalidLiteral:
+		return "Invalid Literal"
 	default:
 		return "Syntax Error"
 	}
@@ -116,6 +123,11 @@ func (e ParseError) Details(src string, diagSpan common.Span) string {
 			"Struct literals are not allowed in %s headers; wrap the literal in parentheses",
 			header,
 		)
+	case ParseErrInvalidLiteral:
+		if e.context == "" {
+			return "Invalid literal"
+		}
+		return fmt.Sprintf("Invalid %s literal", e.context)
 	default:
 		return ""
 	}
@@ -134,9 +146,9 @@ func describeToken(tok tokenizer.Token, src string) string {
 		return "an invalid token"
 	case tokenizer.Ident:
 		return fmt.Sprintf("identifier '%s'", tok.Span.Text(src))
-	case tokenizer.IntLit:
+	case tokenizer.LitInt:
 		return fmt.Sprintf("integer literal '%s'", tok.Span.Text(src))
-	case tokenizer.StringLit:
+	case tokenizer.LitString:
 		return fmt.Sprintf("string literal %s", tok.Span.Text(src))
 	default:
 		return fmt.Sprintf("'%s'", tok.String())
@@ -212,5 +224,15 @@ func structLiteralInHeader(span common.Span, header string) common.Diag {
 	return common.New(ParseError{
 		tag:     ParseErrStructLiteralInHeader,
 		context: header,
+	}, span)
+}
+
+// invalidLiteral builds a diagnostic for a literal token whose text cannot be
+// represented. The kind argument describes the literal, such as "integer" or
+// "string".
+func invalidLiteral(span common.Span, kind string) common.Diag {
+	return common.New(ParseError{
+		tag:     ParseErrInvalidLiteral,
+		context: kind,
 	}, span)
 }
