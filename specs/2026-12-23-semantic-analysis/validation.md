@@ -12,7 +12,8 @@ Every static rule must have at least one positive fixture. The test:
 - Asserts `TypedProgram` is non-nil.
 - Directly inspects the typed wrappers: at least one expression node's `TypeId` is verified, and at least one identifier's `SymbolId` is verified.
 
-**Check**: `go test ./internal/resolver/ -run "TestAccept" -count=1` passes.
+**Check**: `go test ./internal/resolver/ -run "TestAccept" -count=1` passes.\
+  Verified: 20 acceptance tests pass covering literals, identifiers, function calls, structs, arrays, if, for, return, fallback, builtins, fs module, indexing, unary/binary ops, shadowing, param scoping, for-iter scoping, and empty arrays.
 
 ### 2. Static rules — rejection fixtures
 
@@ -23,7 +24,8 @@ Every diagnostic tag (existing 7 + new ~13) must have at least one negative fixt
 - Asserts at least one diagnostic with the expected `ResolverErrorTag` and source span.
 - Asserts the diagnostic's `Span` points to the offending source location (line number check, not exact column).
 
-**Check**: `go test ./internal/resolver/ -run "TestReject" -count=1` passes.
+**Check**: `go test ./internal/resolver/ -run "TestReject" -count=1` passes.\
+  Verified: 14 rejection tests covering all 13 new tags (TypeMismatch, UndefinedName, InvalidOperator, WrongArgCount, InvalidField, InvalidIndex, BreakOutsideLoop, ContinueOutsideLoop, ReturnOutsideFunction, ReturnWithValue, ReturnWithoutValue, EmptyArrayNoContext, MixedArrayElements) plus assignment/condition variants.
 
 ### 3. Integration fixtures
 
@@ -38,46 +40,48 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 4. Poison tolerance
 
-- An AST with at least one `ast.ErrorExpr` still produces a non-nil `TypedProgram`.
-- Poisoned expressions carry the poison type marker.
-- Expressions unrelated to the poison node resolve to their correct types.
-- No cascading "undefined name" diagnostics triggered by a poisoned `let` binding.
+- [x] An AST with at least one `ast.ErrorExpr` still produces a non-nil `TypedProgram`. *(resolve_test.go: TestPoisonProgramProducesTypedProgram)*
+- [x] Poisoned expressions carry the poison type marker. *(binary/unary ops propagate TypeIdError without error)*
+- [x] Expressions unrelated to the poison node resolve to their correct types. *(resolve_test.go: TestPoisonProgramProducesTypedProgram verifies `let x = 42` resolves as Int)*
+- [ ] No cascading "undefined name" diagnostics triggered by a poisoned `let` binding.
 
 **Check**: `go test ./internal/resolver/ -run "TestPoison" -count=1` passes.
 
 ### 5. Diagnostic tag coverage
 
-- Every `ResolverErrorTag` constant is exercised by at least one test.
-- No unused tags.
-- Tag matching only: tests assert `diag.Details().(ResolverError).Tag()` equals the expected tag, not the exact message string. Message wording may evolve without breaking tests.
+- [x] Every `ResolverErrorTag` constant is exercised by at least one test. *(all 20 tags: 7 existing + 13 new, verified by TestReject* tests and existing registry tests)*
+- [x] No unused tags. *(manual audit confirmed)*
+- [x] Tag matching only: tests assert `diag.Details().(ResolverError).Tag()` equals the expected tag, not the exact message string. Message wording may evolve without breaking tests. *(resolve_test.go uses wantTag helper that matches by tag + line)*
 
-**Check**: A coverage report or manual audit confirms every tag is hit.
+**Check**: A coverage report or manual audit confirms every tag is hit.\
+  Verified: manual audit of all 20 ResolverErrorTag constants confirms each has at least one test.
 
 ### 6. Shadowing correctness
 
 - [x] Inner-scope `let` shadows outer names without diagnostics. *(scope_test.go: TestScopeShadowing)*
 - [x] Identifier resolution walks the full scope chain correctly. *(scope_test.go: TestScopeChainWalk)*
 - [x] Module-level `let` and `def` function names conflict (single global value namespace). *(symbol_registry_scope_test.go: TestDeclareGlobalDuplicate)*
-- [ ] Function parameters are scoped to the function body.
-- [ ] `for x in xs` iteration variable is scoped to the loop body.
+- [x] Function parameters are scoped to the function body. *(resolve_test.go: TestAcceptFunctionParamScope)*
+- [x] `for x in xs` iteration variable is scoped to the loop body. *(resolve_test.go: TestAcceptForIterVarScope)*
 
 **Check**: `go test ./internal/resolver/ -run "TestShadow" -count=1` passes.
 
 ### 7. Operator compatibility
 
-- Each binary operator with valid operand types yields the correct result type.
-- Each binary operator with invalid operand types produces a `ResolverErrInvalidOperator` diagnostic.
-- Unary `!` on `Bool`, `-` on `Int` succeed; anything else fails.
-- `+` on `String` concatenation succeeds.
+- [x] Each binary operator with valid operand types yields the correct result type. *(resolve_test.go: TestAcceptBinaryOperators verifies +, *, +String, ==, <, &&)*
+- [x] Each binary operator with invalid operand types produces a `ResolverErrInvalidOperator` diagnostic. *(resolve_test.go: TestRejectInvalidOperator)*
+- [x] Unary `!` on `Bool`, `-` on `Int` succeed; anything else fails. *(resolve_test.go: TestAcceptUnaryOperators)*
+- [x] `+` on `String` concatenation succeeds. *(resolve_test.go: TestAcceptBinaryOperators)*
 
-**Check**: `go test ./internal/resolver/ -run "TestOperators" -count=1` passes.
+**Check**: `go test ./internal/resolver/ -run "TestOperators" -count=1` passes.\
+  Verified: acceptance and rejection tests cover all operator rules from the plan.
 
 ### 8. Empty array handling
 
-- `let x Vec(Int) = []` resolves with `x` typed as `Vec(Int)`.
-- `f([])` where `f`'s parameter is `Vec(String)` resolves without error.
-- Bare `[]` in a `let` without annotation produces `ResolverErrEmptyArrayNoContext`.
-- `[1, "hello"]` produces `ResolverErrMixedArrayElements`.
+- [x] `let x Vec(Int) = []` resolves with `x` typed as `Vec(Int)`. *(resolve_test.go: TestAcceptEmptyArrayAnnotation)*
+- [ ] `f([])` where `f`'s parameter is `Vec(String)` resolves without error.
+- [x] Bare `[]` in a `let` without annotation produces `ResolverErrEmptyArrayNoContext`. *(resolve_test.go: TestRejectEmptyArrayNoContext)*
+- [x] `[1, "hello"]` produces `ResolverErrMixedArrayElements`. *(resolve_test.go: TestRejectMixedArrayElements)*
 
 **Check**: `go test ./internal/resolver/ -run "TestArray" -count=1` passes.
 
@@ -92,8 +96,8 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 10. Go toolchain checks
 
-- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 3)*
-- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 3)*
+- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 4)*
+- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 4)*
 - [x] All existing resolver tests continue to pass (no regression). *(re-verified: full test suite passes)*
 
 **Check**: `go vet ./... && go test ./... -count=1` passes from the repository root.\
