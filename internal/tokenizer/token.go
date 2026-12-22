@@ -69,7 +69,11 @@ const (
 )
 
 func (t *Token) String() string {
-	switch t.Tag {
+	return t.Tag.String()
+}
+
+func (t TokenTag) String() string {
+	switch t {
 	case DefKw:
 		return "def"
 	case LetKw:

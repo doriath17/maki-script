@@ -46,5 +46,34 @@ func (p *parser) advance() tokenizer.Token {
 }
  
 func (p *parser) report(diag common.Diag) {
-	p.diagnostics = append(p.diagnostics, )
+	p.diagnostics = append(p.diagnostics, diag)
+}
+
+// Expect that the current token tag is equal to the provided `expectedTag`.
+// - in case of success it **consume the token**;
+// - if not equal a `UnexpectedToken` is recorded before aborting the parse;
+func (p *parser) expect(expectedTag tokenizer.TokenTag) tokenizer.Token {
+	if p.peek().Tag == expectedTag {
+		res := p.peek()
+		if expectedTag != tokenizer.Eof {
+			p.advance()
+		}
+		return res
+	}
+
+	p.abort(unexpectedToken(p.peek(), p.src, expectedTag.String()))
+	return tokenizer.Token{}
+}
+
+func (p *parser) expectSoft(expectedTag tokenizer.TokenTag) (tokenizer.Token, bool) {
+	if !p.check(expectedTag) {
+		p.report(unexpectedToken(
+			p.peek(),
+			p.src,
+			expectedTag.String(),
+		))
+		return tokenizer.Token{}, false
+	}
+
+	return p.advance(), true
 }
