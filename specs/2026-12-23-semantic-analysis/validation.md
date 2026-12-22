@@ -83,18 +83,18 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 9. Built-in symbol availability
 
-- `print`, `cmd`, `env`, `set_env`, `args`, `exit` resolve as global function symbols.
-- `fs.read`, `fs.write`, `fs.glob`, `fs.exists` resolve through the `fs` module symbol.
-- Built-in symbols carry the correct parameter and return types.
-- A user declaration with the same name as a built-in is rejected (already tested).
+- [x] `print`, `cmd`, `env`, `set_env`, `args`, `exit` resolve as global function symbols. *(symbol_registry_builtins_test.go: TestBuiltinsTopLevelFunctions)*
+- [x] `fs.read`, `fs.write`, `fs.glob`, `fs.exists` resolve through the `fs` module symbol. *(symbol_registry_builtins_test.go: TestBuiltinsFSModule)*
+- [x] Built-in symbols carry the correct parameter and return types. *(symbol_registry_builtins_test.go: TestBuiltinsTopLevelFunctions, TestBuiltinsFSModule)*
+- [x] A user declaration with the same name as a built-in is rejected (already tested). *(symbol_registry_test.go: TestResolveFunctionsReservedGlobalNames; symbol_registry_builtins_test.go: TestBuiltinsReservedNamesRejectedByDeclareGlobal)*
 
 **Check**: `go test ./internal/resolver/ -run "TestBuiltins" -count=1` passes.
 
 ### 10. Go toolchain checks
 
-- [x] `go vet ./internal/resolver/` reports zero issues.
-- [x] `gofmt -d ./internal/resolver/` reports zero diffs.
-- [x] All existing resolver tests continue to pass (no regression).
+- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 3)*
+- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 3)*
+- [x] All existing resolver tests continue to pass (no regression). *(re-verified: full test suite passes)*
 
 **Check**: `go vet ./... && go test ./... -count=1` passes from the repository root.\
   Verified: all packages pass (`cmd/maki`, `parser`, `resolver`, `tokenizer`).

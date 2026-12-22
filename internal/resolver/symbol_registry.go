@@ -203,6 +203,109 @@ func (r *SymbolRegistry) FinalizeGlobal(id SymbolId, kind SymbolKind) {
 }
 
 // ==========================================
+// Built-in Symbol Registration
+// ==========================================
+
+// RegisterBuiltins registers all built-in global function symbols and the fs
+// module symbol. It must be called once after ResolveFunctions and before
+// expression/statement resolution so that identifier lookup can resolve
+// built-in names.
+func (r *SymbolRegistry) RegisterBuiltins(types *TypeRegistry) {
+	r.ensureGlobals()
+
+	// -- Top-level built-in functions --
+
+	// print(String)
+	r.registerBuiltin("print", types, []TypeId{TypeIdString}, nil)
+
+	// cmd(String) String
+	r.registerBuiltin("cmd", types, []TypeId{TypeIdString}, typePtr(TypeIdString))
+
+	// env(String) String
+	r.registerBuiltin("env", types, []TypeId{TypeIdString}, typePtr(TypeIdString))
+
+	// set_env(String, String)
+	r.registerBuiltin("set_env", types, []TypeId{TypeIdString, TypeIdString}, nil)
+
+	// args() Vec(String)
+	vecString := types.vecOf(TypeIdString)
+	r.registerBuiltin("args", types, nil, typePtr(vecString))
+
+	// exit(Int)
+	r.registerBuiltin("exit", types, []TypeId{TypeIdInt}, nil)
+
+	// -- fs module --
+	r.registerFSModule(types)
+}
+
+// registerBuiltin creates a single built-in function symbol with the given
+// parameter types and return type, then adds it to the global namespace.
+func (r *SymbolRegistry) registerBuiltin(name string, types *TypeRegistry, paramTypes []TypeId, returnType *TypeId) SymbolId {
+	paramIDs := make([]SymbolId, 0, len(paramTypes))
+	for _, pt := range paramTypes {
+		pid := r.register(Symbol{
+			Name: name + "_param",
+			Kind: &LocalVarSymbol{Type: pt},
+		})
+		paramIDs = append(paramIDs, pid)
+	}
+
+	id := r.register(Symbol{
+		Name: name,
+		Kind: &FunctionSymbol{
+			Params:     paramIDs,
+			ReturnType: returnType,
+		},
+	})
+	r.globals[name] = id
+	return id
+}
+
+// registerFSModule registers the fs built-in module with its four functions.
+func (r *SymbolRegistry) registerFSModule(types *TypeRegistry) {
+	vecString := types.vecOf(TypeIdString)
+
+	funcs := map[string]SymbolId{
+		"read":   r.registerBuiltinFSFunc("fs.read", types, []TypeId{TypeIdString}, typePtr(TypeIdString)),
+		"write":  r.registerBuiltinFSFunc("fs.write", types, []TypeId{TypeIdString, TypeIdString}, typePtr(TypeIdBool)),
+		"glob":   r.registerBuiltinFSFunc("fs.glob", types, []TypeId{TypeIdString}, typePtr(vecString)),
+		"exists": r.registerBuiltinFSFunc("fs.exists", types, []TypeId{TypeIdString}, typePtr(TypeIdBool)),
+	}
+
+	id := r.register(Symbol{
+		Name: "fs",
+		Kind: &ModuleSymbol{Functions: funcs},
+	})
+	r.globals["fs"] = id
+}
+
+// registerBuiltinFSFunc creates a single built-in function symbol without
+// adding it to the global namespace (it belongs inside the fs module).
+func (r *SymbolRegistry) registerBuiltinFSFunc(name string, types *TypeRegistry, paramTypes []TypeId, returnType *TypeId) SymbolId {
+	paramIDs := make([]SymbolId, 0, len(paramTypes))
+	for _, pt := range paramTypes {
+		pid := r.register(Symbol{
+			Name: name + "_param",
+			Kind: &LocalVarSymbol{Type: pt},
+		})
+		paramIDs = append(paramIDs, pid)
+	}
+
+	return r.register(Symbol{
+		Name: name,
+		Kind: &FunctionSymbol{
+			Params:     paramIDs,
+			ReturnType: returnType,
+		},
+	})
+}
+
+// typePtr returns a pointer to t, for use in ReturnType fields.
+func typePtr(t TypeId) *TypeId {
+	return &t
+}
+
+// ==========================================
 // SymbolId & Symbol
 // ==========================================
 
@@ -229,6 +332,12 @@ func (s Symbol) AsLocal() (*LocalVarSymbol, bool) {
 func (s Symbol) AsFunction() (*FunctionSymbol, bool) {
 	function, ok := s.Kind.(*FunctionSymbol)
 	return function, ok
+}
+
+// AsModule returns the module symbol when this symbol is a built-in module.
+func (s Symbol) AsModule() (*ModuleSymbol, bool) {
+	module, ok := s.Kind.(*ModuleSymbol)
+	return module, ok
 }
 
 // ==========================================
@@ -270,3 +379,15 @@ type FunctionSymbol struct {
 }
 
 func (*FunctionSymbol) isSymbolKind() {}
+
+// ==========================================
+// Module Symbol (fs built-in)
+// ==========================================
+
+// ModuleSymbol describes a built-in module that groups related functions. Each
+// function is stored as a SymbolId pointing to a FunctionSymbol entry.
+type ModuleSymbol struct {
+	Functions map[string]SymbolId
+}
+
+func (*ModuleSymbol) isSymbolKind() {}
