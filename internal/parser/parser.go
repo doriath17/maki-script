@@ -45,4 +45,6 @@ func (p *parser) advance() tokenizer.Token {
 	return tok
 }
  
-// func (p *parser) expect(expectedTag tokenizer.TokenTag) 
+func (p *parser) report(diag common.Diag) {
+	p.diagnostics = append(p.diagnostics, )
+}
