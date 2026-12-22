@@ -2,9 +2,9 @@ package common
 
 type Span struct {
 	Line uint
-	Col uint
-	Pos uint
-	Len uint
+	Col  uint
+	Pos  uint
+	Len  uint
 }
 
 // Covering returns the smallest contiguous Span that encloses both s and other.
