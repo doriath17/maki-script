@@ -21,7 +21,13 @@ type BlockStatement struct {
 
 type ForStatement struct {
 	Span common.Span
-	Cond Expr
+
+	// Exactly one of Cond or Iterable is non-nil. IterVar is set for the
+	// iterator form (for x in xs) and nil for condition and infinite loops.
+	Cond     Expr
+	Iterable Expr
+	IterVar  *common.Span
+
 	Body BlockStatement
 }
 
