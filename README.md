@@ -106,7 +106,9 @@ Maki adotta un **sistema dei tipi nominale** con **inferenza locale bottom-up**.
 ## **Regole di inferenza**
 
 - **Su `let`:** il tipo è inferito dal lato destro dell'assegnamento (es. `let n = 42` ha tipo `Int`, `let cfg = BuildConfig { ... }` ha tipo `BuildConfig`). È ammessa l'annotazione esplicita opzionale (`let files Vec(String) = []`).
-- **Su funzioni (`def`) e campi di struct:** i tipi sono sempre espliciti.
+- **Su funzioni (`def`) e campi di struct:** i tipi sono sempre espliciti. Un'annotazione di ritorno assente indica che la funzione non restituisce un valore.
+- **Dichiarazioni statiche:** struct e funzioni sono visibili in tutto il file indipendentemente dall'ordine; le funzioni possono richiamarsi reciprocamente e ricorsivamente. Una funzione non può essere dichiarata due volte e i parametri della stessa funzione devono avere nomi distinti.
+- **Namespace e nomi riservati:** tipi e valori hanno namespace distinti; funzioni e variabili top-level condividono il namespace globale dei valori. I nomi dei built-in globali (`print`, `cmd`, `env`, `set_env`, `args`, `exit`, `fs`) sono riservati sia per i tipi sia per le funzioni; i nomi dei tipi built-in (`Int`, `Bool`, `String`, `Vec`) sono riservati ai tipi.
 
 ## **Tipi primitivi**
 

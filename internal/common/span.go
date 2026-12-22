@@ -2,9 +2,9 @@ package common
 
 type Span struct {
 	Line uint
-	Col uint
-	Pos uint
-	Len uint
+	Col  uint
+	Pos  uint
+	Len  uint
 }
 
 // Covering returns the smallest contiguous Span that encloses both s and other.
@@ -52,7 +52,7 @@ func (s *Span) Covering(other *Span) Span {
 	}
 }
 
-func (s *Span) Text(source string) string {
+func (s Span) Text(source string) string {
 	return source[s.Pos:s.end()]
 }
 

@@ -11,22 +11,22 @@ import (
 func (p *parser) parseStructDecl(start, name tokenizer.Token) (ast.TypeDef, error) {
 	opener := p.advance() // consume "{"
 	decl := &ast.StructTypeDef{
-		NameSpan: name.Span,
-		Span:     cover(start.Span, opener.Span),
+		NameSpan:        name.Span,
+		DeclarationSpan: cover(start.Span, opener.Span),
 	}
 	validShape := true
 
 	poison := func(endSpan common.Span) ast.TypeDef {
 		return &ast.ErrorTypeDef{
-			NameSpan: name.Span,
-			Span:     cover(start.Span, endSpan),
+			NameSpan:        name.Span,
+			DeclarationSpan: cover(start.Span, endSpan),
 		}
 	}
 
 	for {
 		if p.check(tokenizer.RBrace) {
 			closeTok := p.advance()
-			decl.Span = cover(start.Span, closeTok.Span)
+			decl.DeclarationSpan = cover(start.Span, closeTok.Span)
 			if !validShape {
 				return poison(closeTok.Span), nil
 			}

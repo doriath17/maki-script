@@ -13,17 +13,17 @@ type DiagDetails interface {
 
 // RelatedLocation describes another source location that helps explain a diagnostic.
 type RelatedLocation struct {
-	Span Span
+	Span    Span
 	Message string
 }
 
 // Diag is the payload carried by every compiler diagnostic.
 type Diag struct {
-	Kind DiagDetails
-	Span Span
-	Cause string
+	Kind    DiagDetails
+	Span    Span
+	Cause   string
 	Related []RelatedLocation
-	Hints []string
+	Hints   []string
 }
 
 func New(kind DiagDetails, span Span) Diag {
