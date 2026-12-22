@@ -4,13 +4,14 @@ import "maki/internal/common"
 
 type TypeDef interface {
 	typeNode()
-	GetSpan() common.Span
+	GetDeclaration() common.Span
+	GetName() common.Span
 }
 
 type StructTypeDef struct {
-	Span     common.Span
-	NameSpan common.Span
-	Fields   []StructField
+	DeclarationSpan common.Span
+	NameSpan        common.Span
+	Fields          []StructField
 }
 
 type StructField struct {
@@ -21,8 +22,8 @@ type StructField struct {
 // ErrorTypeDef marks a type declaration that could not be parsed.
 // Keeping it in the AST prevents cascading errors during semantic analysis.
 type ErrorTypeDef struct {
-	NameSpan common.Span
-	Span     common.Span
+	NameSpan        common.Span
+	DeclarationSpan common.Span
 }
 
 // TypeExpr is a type annotation written in source code.
@@ -50,8 +51,11 @@ type ErrorType struct {
 func (*StructTypeDef) typeNode() {}
 func (*ErrorTypeDef) typeNode()  {}
 
-func (s *StructTypeDef) GetSpan() common.Span { return s.Span }
-func (s *ErrorTypeDef) GetSpan() common.Span  { return s.Span }
+func (s *StructTypeDef) GetDeclaration() common.Span { return s.DeclarationSpan }
+func (s *StructTypeDef) GetName() common.Span        { return s.NameSpan }
+
+func (e *ErrorTypeDef) GetDeclaration() common.Span { return e.DeclarationSpan }
+func (e *ErrorTypeDef) GetName() common.Span        { return e.NameSpan }
 
 func (*NamedType) typeExprNode() {}
 func (*VecType) typeExprNode()   {}

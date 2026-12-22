@@ -59,8 +59,8 @@ func (p *parser) parseTopDef(program *ast.Program) {
 	if !p.check(tokenizer.Ident) {
 		p.report(unexpectedToken(p.peek(), p.src, "an identifier"))
 		program.Types = append(program.Types, &ast.ErrorTypeDef{
-			NameSpan: p.peek().Span,
-			Span:     cover(defTok.Span, p.peek().Span),
+			NameSpan:        p.peek().Span,
+			DeclarationSpan: cover(defTok.Span, p.peek().Span),
 		})
 		p.recoverTopDefLine(defTok)
 		return
@@ -102,8 +102,8 @@ func (p *parser) parseTopDef(program *ast.Program) {
 	tok := p.peek()
 	p.report(unexpectedToken(tok, p.src, "'(' or '{'"))
 	program.Types = append(program.Types, &ast.ErrorTypeDef{
-		NameSpan: name.Span,
-		Span:     cover(defTok.Span, tok.Span),
+		NameSpan:        name.Span,
+		DeclarationSpan: cover(defTok.Span, tok.Span),
 	})
 	p.recoverTopDefLine(defTok)
 }
