@@ -106,6 +106,11 @@ func (r *TypeRegistry) declare(name string, nameSpan, declSpan common.Span) Type
 		return TypeIdError
 	}
 
+	if isReservedGlobalName(name) {
+		r.diagnostics = append(r.diagnostics, builtinTypeName(nameSpan, name))
+		return TypeIdError
+	}
+
 	if existing, ok := r.names[name]; ok {
 		if r.entries[existing].builtin {
 			r.diagnostics = append(r.diagnostics, builtinTypeName(nameSpan, name))

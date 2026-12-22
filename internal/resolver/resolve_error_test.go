@@ -33,6 +33,18 @@ func TestResolverErrorTitleAndDetails(t *testing.T) {
 			wantDetails: "Type name 'Vec' is reserved for the built-in vector type",
 		},
 		{
+			name:        "type reserved builtin function name",
+			kind:        ResolverError{tag: ResolverErrBuiltinTypeName, name: "print"},
+			wantTitle:   "Reserved Type Name",
+			wantDetails: "Type name 'print' is reserved for a built-in function",
+		},
+		{
+			name:        "type reserved builtin module name",
+			kind:        ResolverError{tag: ResolverErrBuiltinTypeName, name: "fs"},
+			wantTitle:   "Reserved Type Name",
+			wantDetails: "Type name 'fs' is reserved for the built-in fs module",
+		},
+		{
 			name:        "unknown type",
 			kind:        ResolverError{tag: ResolverErrUnknownType, name: "Missing"},
 			wantTitle:   "Unknown Type",
@@ -49,6 +61,36 @@ func TestResolverErrorTitleAndDetails(t *testing.T) {
 			kind:        ResolverError{tag: ResolverErrDuplicateField, name: "std"},
 			wantTitle:   "Duplicate Field",
 			wantDetails: "Field 'std' is already declared",
+		},
+		{
+			name:        "duplicate function",
+			kind:        ResolverError{tag: ResolverErrDuplicateFunction, name: "build"},
+			wantTitle:   "Duplicate Function",
+			wantDetails: "Function 'build' is already declared",
+		},
+		{
+			name:        "duplicate parameter",
+			kind:        ResolverError{tag: ResolverErrDuplicateParameter, owner: "build", name: "flags"},
+			wantTitle:   "Duplicate Parameter",
+			wantDetails: "Parameter 'flags' is already declared in function 'build'",
+		},
+		{
+			name:        "duplicate parameter without owner",
+			kind:        ResolverError{tag: ResolverErrDuplicateParameter, name: "flags"},
+			wantTitle:   "Duplicate Parameter",
+			wantDetails: "Parameter 'flags' is already declared",
+		},
+		{
+			name:        "reserved builtin function global name",
+			kind:        ResolverError{tag: ResolverErrBuiltinGlobalName, name: "print"},
+			wantTitle:   "Reserved Global Name",
+			wantDetails: "Name 'print' is reserved for a built-in function",
+		},
+		{
+			name:        "reserved builtin module global name",
+			kind:        ResolverError{tag: ResolverErrBuiltinGlobalName, name: "fs"},
+			wantTitle:   "Reserved Global Name",
+			wantDetails: "Name 'fs' is reserved for the built-in fs module",
 		},
 		{
 			name:        "unknown tag fallback",
@@ -116,6 +158,31 @@ func TestResolverErrorConstructors(t *testing.T) {
 			wantSpan:   span,
 			hasRelated: true,
 		},
+		{
+			name:       "duplicate function",
+			diag:       duplicateFunction(span, firstSpan, "build"),
+			wantTag:    ResolverErrDuplicateFunction,
+			wantName:   "build",
+			wantSpan:   span,
+			hasRelated: true,
+		},
+		{
+			name:       "duplicate parameter",
+			diag:       duplicateParameter(span, firstSpan, "build", "flags"),
+			wantTag:    ResolverErrDuplicateParameter,
+			wantName:   "flags",
+			wantOwner:  "build",
+			wantSpan:   span,
+			hasRelated: true,
+		},
+		{
+			name:       "builtin global name",
+			diag:       builtinGlobalName(span, "print"),
+			wantTag:    ResolverErrBuiltinGlobalName,
+			wantName:   "print",
+			wantSpan:   span,
+			hasRelated: false,
+		},
 	}
 
 	for _, tt := range tests {
@@ -170,5 +237,15 @@ func TestDuplicateDiagnosticsOmitZeroRelatedSpan(t *testing.T) {
 	fieldDiag := duplicateField(span, common.Span{}, "S", "x")
 	if len(fieldDiag.Related) != 0 {
 		t.Fatalf("duplicate field related = %+v, want none", fieldDiag.Related)
+	}
+
+	functionDiag := duplicateFunction(span, common.Span{}, "f")
+	if len(functionDiag.Related) != 0 {
+		t.Fatalf("duplicate function related = %+v, want none", functionDiag.Related)
+	}
+
+	parameterDiag := duplicateParameter(span, common.Span{}, "f", "x")
+	if len(parameterDiag.Related) != 0 {
+		t.Fatalf("duplicate parameter related = %+v, want none", parameterDiag.Related)
 	}
 }

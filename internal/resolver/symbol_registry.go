@@ -1,0 +1,227 @@
+package resolver
+
+import (
+	"maki/internal/common"
+	"maki/internal/parser/ast"
+	"math"
+)
+
+// SymbolRegistry manages and stores resolved symbols. It is the only place
+// where valid SymbolIds are generated.
+type SymbolRegistry struct {
+	symbols     []Symbol
+	globals     map[string]SymbolId
+	diagnostics []common.Diag
+}
+
+// ==========================================
+// Symbol Registry Methods
+// ==========================================
+
+// ResolveFunctions registers all top-level function signatures and their
+// parameter symbols. Functions are registered before bodies and statements are
+// analyzed, so declarations are visible regardless of source order.
+//
+// types must be the resolved type registry for the same program. Signature
+// type annotations are resolved through it, sharing its diagnostics and Vec
+// interning.
+func ResolveFunctions(program *ast.Program, src string, types *TypeRegistry) SymbolRegistry {
+	reg := SymbolRegistry{
+		globals: make(map[string]SymbolId),
+	}
+
+	for i := range program.Functions {
+		reg.registerFunction(&program.Functions[i], src, types)
+	}
+
+	return reg
+}
+
+// registerFunction resolves and registers one function declaration and its
+// parameters. It returns SymbolIdError without registering the function when
+// its name is reserved or already declared.
+func (r *SymbolRegistry) registerFunction(fn *ast.FunctionDef, src string, types *TypeRegistry) SymbolId {
+	name := fn.NameSpan.Text(src)
+
+	if isReservedGlobalName(name) {
+		r.diagnostics = append(r.diagnostics, builtinGlobalName(fn.NameSpan, name))
+		return SymbolIdError
+	}
+
+	if existingID, ok := r.globals[name]; ok {
+		var firstSpan common.Span
+		if existing, ok := r.Get(existingID); ok {
+			firstSpan = existing.NameSpan
+		}
+		r.diagnostics = append(r.diagnostics, duplicateFunction(
+			fn.NameSpan,
+			firstSpan,
+			name,
+		))
+		return SymbolIdError
+	}
+
+	seen := make(map[string]common.Span, len(fn.Params))
+	paramIDs := make([]SymbolId, 0, len(fn.Params))
+
+	for _, param := range fn.Params {
+		paramName := param.NameSpan.Text(src)
+
+		firstSpan, duplicate := seen[paramName]
+		if duplicate {
+			r.diagnostics = append(r.diagnostics, duplicateParameter(
+				param.NameSpan,
+				firstSpan,
+				name,
+				paramName,
+			))
+		} else {
+			seen[paramName] = param.NameSpan
+		}
+
+		typeID := types.resolveTypeExpr(param.TypeAnn, src)
+		if duplicate {
+			continue
+		}
+
+		id := r.register(Symbol{
+			Name:     paramName,
+			NameSpan: param.NameSpan,
+			Kind: &LocalVarSymbol{
+				Type: typeID,
+			},
+		})
+		paramIDs = append(paramIDs, id)
+	}
+
+	var returnType *TypeId
+	if fn.ReturnType != nil {
+		typeID := types.resolveTypeExpr(fn.ReturnType, src)
+		returnType = &typeID
+	}
+
+	id := r.register(Symbol{
+		Name:     name,
+		NameSpan: fn.NameSpan,
+		Kind: &FunctionSymbol{
+			Params:     paramIDs,
+			ReturnType: returnType,
+		},
+	})
+	r.ensureGlobals()
+	r.globals[name] = id
+	return id
+}
+
+// register adds a symbol to the registry and returns its corresponding
+// SymbolId. All valid IDs originate here.
+func (r *SymbolRegistry) register(sym Symbol) SymbolId {
+	id := SymbolId(len(r.symbols))
+	r.symbols = append(r.symbols, sym)
+	return id
+}
+
+// Get retrieves an existing Symbol by its SymbolId. It returns false for
+// SymbolIdError and out-of-range IDs.
+func (r *SymbolRegistry) Get(id SymbolId) (Symbol, bool) {
+	if id == SymbolIdError || id < 0 || int(id) >= len(r.symbols) {
+		return Symbol{}, false
+	}
+	return r.symbols[id], true
+}
+
+// LookupGlobal retrieves the top-level value binding for name.
+func (r *SymbolRegistry) LookupGlobal(name string) (SymbolId, bool) {
+	if r.globals == nil {
+		return SymbolIdError, false
+	}
+	id, ok := r.globals[name]
+	return id, ok
+}
+
+func (r *SymbolRegistry) ensureGlobals() {
+	if r.globals == nil {
+		r.globals = make(map[string]SymbolId)
+	}
+}
+
+func (r *SymbolRegistry) Symbols() []Symbol {
+	return r.symbols
+}
+
+func (r *SymbolRegistry) Globals() map[string]SymbolId {
+	return r.globals
+}
+
+func (r *SymbolRegistry) Diagnostics() []common.Diag {
+	return r.diagnostics
+}
+
+// ==========================================
+// SymbolId & Symbol
+// ==========================================
+
+type SymbolId int
+
+const SymbolIdError SymbolId = math.MaxInt
+
+// Symbol is the compiler-internal representation of a named declaration such
+// as a local variable, a function parameter, or a top-level function.
+type Symbol struct {
+	Name     string
+	NameSpan common.Span
+	Kind     SymbolKind
+}
+
+// AsLocal returns the local-variable symbol when this symbol is a local
+// variable or parameter.
+func (s Symbol) AsLocal() (*LocalVarSymbol, bool) {
+	local, ok := s.Kind.(*LocalVarSymbol)
+	return local, ok
+}
+
+// AsFunction returns the function symbol when this symbol is a function.
+func (s Symbol) AsFunction() (*FunctionSymbol, bool) {
+	function, ok := s.Kind.(*FunctionSymbol)
+	return function, ok
+}
+
+// ==========================================
+// SymbolKind
+// ==========================================
+
+// SymbolKind identifies the resolved properties of a symbol's declaration.
+type SymbolKind interface {
+	isSymbolKind()
+}
+
+// ==========================================
+// Local Variables
+// ==========================================
+
+// LocalVarSymbol describes a local variable or function parameter.
+//
+// V1 let bindings always have an initializer and are freely reassignable, so
+// locals do not track initialization or mutability.
+type LocalVarSymbol struct {
+	Type TypeId
+}
+
+func (*LocalVarSymbol) isSymbolKind() {}
+
+// ==========================================
+// Functions
+// ==========================================
+
+// FunctionSymbol describes a user-defined function signature. Each parameter
+// is registered as a LocalVarSymbol whose SymbolId is stored in Params.
+type FunctionSymbol struct {
+	Params []SymbolId
+
+	// ReturnType is nil when the function declares no return value. Otherwise
+	// it holds the resolved return TypeId; TypeIdError marks a poisoned or
+	// unknown annotation.
+	ReturnType *TypeId
+}
+
+func (*FunctionSymbol) isSymbolKind() {}

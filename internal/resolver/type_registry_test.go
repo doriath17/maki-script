@@ -398,6 +398,84 @@ func TestResolveTypesPoisonedAST(t *testing.T) {
 	})
 }
 
+func TestResolveTypesReservedGlobalNames(t *testing.T) {
+	tests := []struct {
+		name        string
+		wantDetails string
+	}{
+		{"print", "Type name 'print' is reserved for a built-in function"},
+		{"cmd", "Type name 'cmd' is reserved for a built-in function"},
+		{"env", "Type name 'env' is reserved for a built-in function"},
+		{"set_env", "Type name 'set_env' is reserved for a built-in function"},
+		{"args", "Type name 'args' is reserved for a built-in function"},
+		{"exit", "Type name 'exit' is reserved for a built-in function"},
+		{"fs", "Type name 'fs' is reserved for the built-in fs module"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := "def " + tt.name + " {\n    x Int\n}\n"
+			reg := ResolveTypes(parseValidProgram(t, src), src)
+
+			wantResolverTags(t, reg, ResolverErrBuiltinTypeName)
+
+			diag := reg.Diagnostics()[0]
+			if got := diag.Span.Text(src); got != tt.name {
+				t.Errorf("diagnostic span text = %q, want %q", got, tt.name)
+			}
+			if diag.Span.Line != 1 || diag.Span.Col != 5 {
+				t.Errorf("diagnostic span = %d:%d, want 1:5", diag.Span.Line, diag.Span.Col)
+			}
+			if len(diag.Related) != 0 {
+				t.Errorf("related = %+v, want none", diag.Related)
+			}
+
+			kind, ok := diag.Kind.(ResolverError)
+			if !ok {
+				t.Fatalf("kind = %T, want ResolverError", diag.Kind)
+			}
+			if got := kind.Details(src, diag.Span); got != tt.wantDetails {
+				t.Errorf("details = %q, want %q", got, tt.wantDetails)
+			}
+
+			if _, ok := reg.Names()[tt.name]; ok {
+				t.Errorf("reserved name %q was registered", tt.name)
+			}
+			if got := len(reg.Entries()); got != 3 {
+				t.Errorf("entries = %d, want only the 3 primitives", got)
+			}
+		})
+	}
+}
+
+func TestResolveTypesPoisonedReservedGlobalName(t *testing.T) {
+	src := "" +
+		"def print {\n" +
+		"    123\n" +
+		"}\n" +
+		"def T {\n" +
+		"    p print\n" +
+		"}\n"
+	reg := ResolveTypes(parsePoisonedProgram(t, src), src)
+
+	if len(reg.Diagnostics()) != 0 {
+		t.Fatalf("diagnostics = %+v, want none", reg.Diagnostics())
+	}
+
+	printID, ok := reg.Names()["print"]
+	if !ok {
+		t.Fatal("poisoned reserved name was not reserved")
+	}
+	if _, ok := reg.Entries()[printID].Value.(*ErrorType); !ok {
+		t.Fatalf("print value = %T, want *ErrorType", reg.Entries()[printID].Value)
+	}
+
+	tID := reg.Names()["T"]
+	if _, ok := reg.Entries()[tID].Value.(*ErrorType); !ok {
+		t.Fatalf("T value = %T, want *ErrorType propagated from poisoned print", reg.Entries()[tID].Value)
+	}
+}
+
 func TestDeclareDefineContracts(t *testing.T) {
 	reg := TypeRegistry{}
 
