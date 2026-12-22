@@ -157,6 +157,51 @@ func (r *SymbolRegistry) Diagnostics() []common.Diag {
 	return r.diagnostics
 }
 
+// NewLocalVar creates a new LocalVarSymbol and returns its SymbolId. The
+// caller is responsible for binding the returned id in a Scope so that
+// identifier resolution can find it.
+func (r *SymbolRegistry) NewLocalVar(name string, nameSpan common.Span, typ TypeId) SymbolId {
+	return r.register(Symbol{
+		Name:     name,
+		NameSpan: nameSpan,
+		Kind:     &LocalVarSymbol{Type: typ},
+	})
+}
+
+// DeclareGlobal reserves a name in the global value namespace. It returns
+// SymbolIdError with diagnostics when the name is reserved or already
+// declared (whether as a function or a top-level let). On success the caller
+// receives a new SymbolId that is already registered in Globals().
+//
+// The returned symbol initially has a nil Kind. The caller must call
+// FinalizeGlobal once the symbol's kind is known (e.g. after type inference).
+func (r *SymbolRegistry) DeclareGlobal(name string, nameSpan common.Span) (SymbolId, []common.Diag) {
+	if isReservedGlobalName(name) {
+		return SymbolIdError, []common.Diag{builtinGlobalName(nameSpan, name)}
+	}
+	r.ensureGlobals()
+	if existingID, ok := r.globals[name]; ok {
+		var firstSpan common.Span
+		if existing, ok := r.Get(existingID); ok {
+			firstSpan = existing.NameSpan
+		}
+		return SymbolIdError, []common.Diag{duplicateFunction(nameSpan, firstSpan, name)}
+	}
+	// Reserve the name with a placeholder symbol.
+	id := r.register(Symbol{Name: name, NameSpan: nameSpan})
+	r.globals[name] = id
+	return id, nil
+}
+
+// FinalizeGlobal sets the symbol kind for a previously declared global
+// symbol. It is a no-op when id is invalid or out of range.
+func (r *SymbolRegistry) FinalizeGlobal(id SymbolId, kind SymbolKind) {
+	if id == SymbolIdError || id < 0 || int(id) >= len(r.symbols) {
+		return
+	}
+	r.symbols[id].Kind = kind
+}
+
 // ==========================================
 // SymbolId & Symbol
 // ==========================================

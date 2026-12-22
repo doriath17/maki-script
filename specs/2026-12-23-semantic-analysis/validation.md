@@ -55,11 +55,11 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 6. Shadowing correctness
 
-- Inner-scope `let` shadows outer names without diagnostics.
-- Identifier resolution walks the full scope chain correctly.
-- Module-level `let` and `def` function names conflict (single global value namespace).
-- Function parameters are scoped to the function body.
-- `for x in xs` iteration variable is scoped to the loop body.
+- [x] Inner-scope `let` shadows outer names without diagnostics. *(scope_test.go: TestScopeShadowing)*
+- [x] Identifier resolution walks the full scope chain correctly. *(scope_test.go: TestScopeChainWalk)*
+- [x] Module-level `let` and `def` function names conflict (single global value namespace). *(symbol_registry_scope_test.go: TestDeclareGlobalDuplicate)*
+- [ ] Function parameters are scoped to the function body.
+- [ ] `for x in xs` iteration variable is scoped to the loop body.
 
 **Check**: `go test ./internal/resolver/ -run "TestShadow" -count=1` passes.
 
