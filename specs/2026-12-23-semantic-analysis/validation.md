@@ -92,15 +92,17 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 10. Go toolchain checks
 
-- `go vet ./internal/resolver/` reports zero issues.
-- `gofmt -d ./internal/resolver/` reports zero diffs.
-- All existing resolver tests continue to pass (no regression).
+- [x] `go vet ./internal/resolver/` reports zero issues.
+- [x] `gofmt -d ./internal/resolver/` reports zero diffs.
+- [x] All existing resolver tests continue to pass (no regression).
 
-**Check**: `go vet ./... && go test ./... -count=1` passes from the repository root.
+**Check**: `go vet ./... && go test ./... -count=1` passes from the repository root.\
+  Verified: all packages pass (`cmd/maki`, `parser`, `resolver`, `tokenizer`).
 
 ### 11. No interpreter coupling
 
-- The resolver produces a `TypedProgram`; it does not call or import any interpreter or runtime package.
-- No execution-side effects (no file I/O, no process spawning, no stdout writes beyond test assertions).
+- [x] The resolver produces a `TypedProgram`; it does not call or import any interpreter or runtime package.
+- [x] No execution-side effects (no file I/O, no process spawning, no stdout writes beyond test assertions).
 
-**Check**: `grep -r "internal/interpreter\|internal/runtime" internal/resolver/` returns no matches.
+**Check**: `grep -r "internal/interpreter\|internal/runtime" internal/resolver/` returns no matches.\
+  Verified: zero matches.
