@@ -1,17 +1,18 @@
 package parser
 
 import (
+	"errors"
 	"maki/internal/common"
 	"maki/internal/tokenizer"
 )
 
 // Represents an abort of the parsing process.
-type parseAbort struct{}
+var parseAbort = errors.New("parse abort")
 
 // Abort parsing with the given diagnostic.
-func (p *parser) abort(diag common.Diag) {
+func (p *parser) abort(diag common.Diag) error {
 	p.report(diag)
-	panic(parseAbort{})
+	return parseAbort
 }
 
 // Sync to one of the `boundaries` without consuming it.
