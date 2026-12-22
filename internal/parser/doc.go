@@ -25,4 +25,22 @@
 // resolvable and itself has poisoned type. Independent, unpoisoned siblings
 // are still checked. An AST containing ErrorExpr is invalid and must never be
 // executed.
+//
+// # Statement and declaration recovery
+//
+// Statements and declarations follow the same ownership rule as expressions.
+// A block owns its braces, a parameter list owns its parentheses, and a
+// struct body owns its braces. Reaching an outer statement boundary, an outer
+// closing brace, or EOF returns parseAbort without consuming that boundary;
+// the enclosing block or program loop regains recovery ownership.
+//
+// Simple statements own their inserted statement terminator. A recovered
+// statement that reaches a semicolon consumes it and continues with the next
+// statement; a closing brace or EOF is left for the enclosing construct.
+// Statements and declarations that cannot be represented keep a poisoned
+// node: ErrorStatement for malformed statements, ErrorType for missing or
+// malformed annotations, and ErrorTypeDef for malformed struct declarations.
+// Partial structure is retained where possible so later statements and
+// declarations are analyzed independently. Diagnostics are still reported
+// only at the syntax error that caused the failure.
 package parser
