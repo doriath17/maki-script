@@ -1218,3 +1218,259 @@ func TestRejectReservedGlobalNameLet(t *testing.T) {
 	diags := resolveWithDiags(t, src)
 	wantTag(t, diags, ResolverErrBuiltinGlobalName, 1)
 }
+
+// ==========================================
+// Task Group 10: Integration Fixtures
+// ==========================================
+
+// TestIntegrationFullBuildScript exercises types, functions, locals, shadowing,
+// calls, operators, and fallback in a single program.
+func TestIntegrationFullBuildScript(t *testing.T) {
+	src := "" +
+		"def Point {\n" +
+		"    x Int\n" +
+		"    y Int\n" +
+		"}\n" +
+		"def translate(p Point, dx Int, dy Int) Point {\n" +
+		"    return Point { x = p.x + dx, y = p.y + dy }\n" +
+		"}\n" +
+		"let origin = Point { x = 0, y = 0 }\n" +
+		"let moved = translate(origin, 5, 10)\n" +
+		"let xVal = moved.x else 0\n" +
+		"let dx = 5\n" +
+		"let dy = 10\n" +
+		"let shifted = translate(origin, dx, dy)\n" +
+		"let sx = shifted.x\n" +
+		"let sy = shifted.y\n" +
+		"let sum = sx + sy\n"
+
+	prog := resolveValid(t, src)
+
+	// Struct types: Point and its fields.
+	pointType, ok := prog.Types.Names()["Point"]
+	if !ok {
+		t.Fatal("Point type not registered")
+	}
+
+	// Function and struct declarations (functions first, then structs).
+	if len(prog.Declarations) != 2 {
+		t.Fatalf("Declarations = %d, want 2 (translate + Point)", len(prog.Declarations))
+	}
+	fnDecl, ok := prog.Declarations[0].(*TypedFunctionDecl)
+	if !ok {
+		t.Fatalf("declaration 0 = %T, want *TypedFunctionDecl", prog.Declarations[0])
+	}
+	if fnDecl.FunctionDef.NameSpan.Text(src) != "translate" {
+		t.Errorf("function name = %s, want translate", fnDecl.FunctionDef.NameSpan.Text(src))
+	}
+	structDecl, ok := prog.Declarations[1].(*TypedStructDecl)
+	if !ok {
+		t.Fatalf("declaration 1 = %T, want *TypedStructDecl", prog.Declarations[1])
+	}
+	if structDecl.StructTypeDef.NameSpan.Text(src) != "Point" {
+		t.Errorf("struct name = %s, want Point", structDecl.StructTypeDef.NameSpan.Text(src))
+	}
+	if fnDecl.Symbol == SymbolIdError {
+		t.Error("translate Symbol = SymbolIdError, want valid SymbolId")
+	}
+
+	// origin: Point { x = 0, y = 0 } → Point
+	originLet := prog.Statements[0].(*TypedLetStmt)
+	if originLet.Value.Type() != pointType {
+		t.Errorf("origin type = %v, want Point", originLet.Value.Type())
+	}
+
+	// moved: translate(origin, 5, 10) → Point
+	movedLet := prog.Statements[1].(*TypedLetStmt)
+	if movedLet.Value.Type() != pointType {
+		t.Errorf("moved type = %v, want Point", movedLet.Value.Type())
+	}
+
+	// xVal: moved.x else 0 → Int (fallback)
+	xValLet := prog.Statements[2].(*TypedLetStmt)
+	if xValLet.Value.Type() != TypeIdInt {
+		t.Errorf("xVal type = %v, want TypeIdInt", xValLet.Value.Type())
+	}
+
+	// dx: Int literal
+	dxLet := prog.Statements[3].(*TypedLetStmt)
+	if dxLet.Value.Type() != TypeIdInt {
+		t.Errorf("dx type = %v, want TypeIdInt", dxLet.Value.Type())
+	}
+
+	// shifted: translate(origin, dx, dy) → Point (call with variables)
+	shiftedLet := prog.Statements[5].(*TypedLetStmt)
+	if shiftedLet.Value.Type() != pointType {
+		t.Errorf("shifted type = %v, want Point", shiftedLet.Value.Type())
+	}
+
+	// sx: shifted.x → Int (field access)
+	sxLet := prog.Statements[6].(*TypedLetStmt)
+	if sxLet.Value.Type() != TypeIdInt {
+		t.Errorf("sx type = %v, want TypeIdInt", sxLet.Value.Type())
+	}
+
+	// sum: sx + sy → Int (operator)
+	sumLet := prog.Statements[8].(*TypedLetStmt)
+	if sumLet.Value.Type() != TypeIdInt {
+		t.Errorf("sum type = %v, want TypeIdInt", sumLet.Value.Type())
+	}
+}
+
+// TestIntegrationShadowingChain verifies 3+ nested scopes with the same
+// variable name, confirming each identifier resolves to the correct scope.
+func TestIntegrationShadowingChain(t *testing.T) {
+	src := "" +
+		"let x = 1\n" +
+		"def f() {\n" +
+		"    let x = \"inner\"\n" +
+		"    if true {\n" +
+		"        let x = true\n" + // innermost: Bool
+		"        let a = x\n" +
+		"    }\n" +
+		"    let b = x\n" +
+		"}\n" +
+		"let c = x\n"
+
+	prog := resolveValid(t, src)
+
+	// Outer x is Int (note: def f() is a declaration, not a statement)
+	cLet := prog.Statements[1].(*TypedLetStmt)
+	if cLet.Value.Type() != TypeIdInt {
+		t.Errorf("outer c type = %v, want TypeIdInt", cLet.Value.Type())
+	}
+
+	// Function body: x is "inner" → String
+	fnDecl, ok := prog.Declarations[0].(*TypedFunctionDecl)
+	if !ok {
+		t.Fatalf("declaration 0 = %T, want *TypedFunctionDecl", prog.Declarations[0])
+	}
+
+	// b = x inside function body (x = "inner")
+	bLet := fnDecl.Body.Stmts[2].(*TypedLetStmt)
+	if bLet.Value.Type() != TypeIdString {
+		t.Errorf("function-body b type = %v, want TypeIdString", bLet.Value.Type())
+	}
+
+	// Innermost scope: x = true → Bool inside if block
+	ifStmt := fnDecl.Body.Stmts[1].(*TypedIfStmt)
+	aLet := ifStmt.Branches[0].Body.Stmts[1].(*TypedLetStmt) // let a = x
+	if aLet.Value.Type() != TypeIdBool {
+		t.Errorf("innermost a type = %v, want TypeIdBool", aLet.Value.Type())
+	}
+
+	// The innermost let x = true itself
+	innerX := ifStmt.Branches[0].Body.Stmts[0].(*TypedLetStmt) // let x = true
+	if innerX.Value.Type() != TypeIdBool {
+		t.Errorf("innermost x type = %v, want TypeIdBool", innerX.Value.Type())
+	}
+}
+
+// TestIntegrationStructVecInteraction exercises structs with Vec(T) fields,
+// array literals, field access, and indexing in combination.
+func TestIntegrationStructVecInteraction(t *testing.T) {
+	src := "" +
+		"def Entry {\n" +
+		"    name String\n" +
+		"    tags Vec(String)\n" +
+		"}\n" +
+		"let e = Entry { name = \"test\", tags = [\"a\", \"b\"] }\n" +
+		"let firstTag = e.tags[0]\n" +
+		"let nameCopy = e.name\n"
+
+	prog := resolveValid(t, src)
+
+	entryType, ok := prog.Types.Names()["Entry"]
+	if !ok {
+		t.Fatal("Entry type not registered")
+	}
+
+	// e: Entry { name = "test", tags = ["a", "b"] }
+	eLet := prog.Statements[0].(*TypedLetStmt)
+	if eLet.Value.Type() != entryType {
+		t.Errorf("e type = %v, want Entry", eLet.Value.Type())
+	}
+
+	// firstTag: e.tags[0] → String (index into Vec(String))
+	firstTagLet := prog.Statements[1].(*TypedLetStmt)
+	if firstTagLet.Value.Type() != TypeIdString {
+		t.Errorf("firstTag type = %v, want TypeIdString", firstTagLet.Value.Type())
+	}
+	// Verify the expression structure: index on field access.
+	indexExpr, ok := firstTagLet.Value.(*TypedIndexExpr)
+	if !ok {
+		t.Fatalf("firstTag value = %T, want *TypedIndexExpr", firstTagLet.Value)
+	}
+	fieldAccess, ok := indexExpr.Target.(*TypedFieldAccessExpr)
+	if !ok {
+		t.Fatalf("index target = %T, want *TypedFieldAccessExpr", indexExpr.Target)
+	}
+	if fieldAccess.Type() != prog.Types.vecOf(TypeIdString) {
+		t.Errorf("tags field type = %v, want Vec(String)", fieldAccess.Type())
+	}
+
+	// nameCopy: e.name → String (field access)
+	nameCopyLet := prog.Statements[2].(*TypedLetStmt)
+	if nameCopyLet.Value.Type() != TypeIdString {
+		t.Errorf("nameCopy type = %v, want TypeIdString", nameCopyLet.Value.Type())
+	}
+}
+
+// TestIntegrationPoisonIsolation verifies that a single syntax error does not
+// prevent the resolver from correctly resolving unrelated valid expressions
+// and producing a TypedProgram.
+func TestIntegrationPoisonIsolation(t *testing.T) {
+	src := "" +
+		"def S {\n" +
+		"    789\n" + // syntax error: field without name (poison)
+		"}\n" +
+		"let x = 42\n" +
+		"let y = x + 8\n" +
+		"let z = y > 40\n" +
+		"let msg = \"hello\"\n" +
+		"let cond = true && z\n"
+
+	program := parsePoisonedProgram(t, src)
+	types := ResolveTypes(program, src)
+	symbols := ResolveFunctions(program, src, &types)
+	prog, _ := Resolve(program, src, &types, &symbols)
+
+	if prog == nil {
+		t.Fatal("TypedProgram is nil for poisoned AST")
+	}
+
+	// All 5 valid let statements should resolve.
+	if len(prog.Statements) != 5 {
+		t.Fatalf("statements = %d, want 5", len(prog.Statements))
+	}
+
+	// x = 42 → Int
+	xLet := prog.Statements[0].(*TypedLetStmt)
+	if xLet.Value.Type() != TypeIdInt {
+		t.Errorf("x type = %v, want TypeIdInt", xLet.Value.Type())
+	}
+
+	// y = x + 8 → Int
+	yLet := prog.Statements[1].(*TypedLetStmt)
+	if yLet.Value.Type() != TypeIdInt {
+		t.Errorf("y type = %v, want TypeIdInt", yLet.Value.Type())
+	}
+
+	// z = y > 40 → Bool
+	zLet := prog.Statements[2].(*TypedLetStmt)
+	if zLet.Value.Type() != TypeIdBool {
+		t.Errorf("z type = %v, want TypeIdBool", zLet.Value.Type())
+	}
+
+	// msg = "hello" → String
+	msgLet := prog.Statements[3].(*TypedLetStmt)
+	if msgLet.Value.Type() != TypeIdString {
+		t.Errorf("msg type = %v, want TypeIdString", msgLet.Value.Type())
+	}
+
+	// cond = true && z → Bool
+	condLet := prog.Statements[4].(*TypedLetStmt)
+	if condLet.Value.Type() != TypeIdBool {
+		t.Errorf("cond type = %v, want TypeIdBool", condLet.Value.Type())
+	}
+}

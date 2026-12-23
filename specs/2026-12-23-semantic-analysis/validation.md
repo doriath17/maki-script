@@ -36,7 +36,8 @@ At least 4 integration fixtures combining multiple rules:
 3. **Struct + Vec interaction** — struct with `Vec(T)` fields, array literals, field access, indexing.
 4. **Poison isolation** — a file with one syntax error, verifying that unrelated valid expressions still resolve correctly and produce a `TypedProgram`.
 
-**Check**: `go test ./internal/resolver/ -run "TestIntegration" -count=1` passes.
+**Check**: `go test ./internal/resolver/ -run "TestIntegration" -count=1` passes.\
+  Verified: 4 integration fixtures (TestIntegrationFullBuildScript, TestIntegrationShadowingChain, TestIntegrationStructVecInteraction, TestIntegrationPoisonIsolation) covering types + functions + locals + shadowing + calls + operators + fallback, 3-level nested shadowing chain, struct + Vec(T) fields + array literals + field access + indexing, and poison isolation with 5 valid expressions resolving correctly alongside one syntax error.
 
 ### 4. Poison tolerance
 
