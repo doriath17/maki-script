@@ -13,7 +13,7 @@ Every static rule must have at least one positive fixture. The test:
 - Directly inspects the typed wrappers: at least one expression node's `TypeId` is verified, and at least one identifier's `SymbolId` is verified.
 
 **Check**: `go test ./internal/resolver/ -run "TestAccept" -count=1` passes.\
-  Verified: 20 acceptance tests pass covering literals, identifiers, function calls, structs, arrays, if, for, return, fallback, builtins, fs module, indexing, unary/binary ops, shadowing, param scoping, for-iter scoping, and empty arrays.
+  Verified: 28 acceptance tests pass covering literals, identifiers, function calls, structs, arrays, if, for, return, fallback, builtins, fs module, indexing, unary/binary ops, shadowing, param scoping, for-iter scoping, empty arrays, and assignment compatibility.
 
 ### 2. Static rules — rejection fixtures
 
@@ -25,7 +25,7 @@ Every diagnostic tag (existing 7 + new ~13) must have at least one negative fixt
 - Asserts the diagnostic's `Span` points to the offending source location (line number check, not exact column).
 
 **Check**: `go test ./internal/resolver/ -run "TestReject" -count=1` passes.\
-  Verified: 14 rejection tests covering all 13 new tags (TypeMismatch, UndefinedName, InvalidOperator, WrongArgCount, InvalidField, InvalidIndex, BreakOutsideLoop, ContinueOutsideLoop, ReturnOutsideFunction, ReturnWithValue, ReturnWithoutValue, EmptyArrayNoContext, MixedArrayElements) plus assignment/condition variants.
+  Verified: 37 rejection tests covering all 20 tags (7 existing: DuplicateType, BuiltinTypeName, UnknownType, DuplicateField, DuplicateFunction, DuplicateParameter, BuiltinGlobalName; 13 new: TypeMismatch, UndefinedName, InvalidOperator, WrongArgCount, InvalidField, InvalidIndex, BreakOutsideLoop, ContinueOutsideLoop, ReturnOutsideFunction, ReturnWithValue, ReturnWithoutValue, EmptyArrayNoContext, MixedArrayElements) plus assignment/condition, operator, struct-initializer, fallback, and reserved-name variants.
 
 ### 3. Integration fixtures
 

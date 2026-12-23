@@ -1081,3 +1081,140 @@ func TestRejectUnaryOpNotOnNonBool(t *testing.T) {
 		wantTag(t, diags, ResolverErrInvalidOperator, 1)
 	}
 }
+
+// ==========================================
+// Task Group 9: Per-Rule Fixtures (Gaps)
+// ==========================================
+
+// --- Acceptance: Assignment Compatibility ---
+
+func TestAcceptAssignment(t *testing.T) {
+	src := "" +
+		"let x = 10\n" +
+		"x = 20\n"
+	prog := resolveValid(t, src)
+
+	if len(prog.Statements) != 2 {
+		t.Fatalf("statements = %d, want 2", len(prog.Statements))
+	}
+
+	// x = 20 is a TypedAssignStmt.
+	assign, ok := prog.Statements[1].(*TypedAssignStmt)
+	if !ok {
+		t.Fatalf("statement 1 = %T, want *TypedAssignStmt", prog.Statements[1])
+	}
+	if assign.Value.Type() != TypeIdInt {
+		t.Errorf("assignment value type = %v, want TypeIdInt", assign.Value.Type())
+	}
+	if assign.Target.Type() != TypeIdInt {
+		t.Errorf("assignment target type = %v, want TypeIdInt", assign.Target.Type())
+	}
+}
+
+// --- Rejection: Fallback Type Mismatch ---
+
+func TestRejectFallbackTypeMismatch(t *testing.T) {
+	src := "let x = 1 else \"hello\"\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrTypeMismatch, 1)
+}
+
+// --- Rejection: Struct Initializer (wrong field type, missing field, duplicate field) ---
+
+func TestRejectStructLiteralWrongFieldType(t *testing.T) {
+	src := "" +
+		"def Point {\n" +
+		"    x Int\n" +
+		"    y Int\n" +
+		"}\n" +
+		"let p = Point { x = \"hello\", y = 2 }\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrTypeMismatch, 5)
+}
+
+func TestRejectStructLiteralMissingField(t *testing.T) {
+	src := "" +
+		"def Point {\n" +
+		"    x Int\n" +
+		"    y Int\n" +
+		"}\n" +
+		"let p = Point { x = 1 }\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrInvalidField, 5)
+}
+
+func TestRejectStructLiteralDuplicateField(t *testing.T) {
+	src := "" +
+		"def Point {\n" +
+		"    x Int\n" +
+		"    y Int\n" +
+		"}\n" +
+		"let p = Point { x = 1, x = 2, y = 3 }\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrInvalidField, 5)
+}
+
+// --- Rejection: Existing diagnostic tags (7 pre-existing tags) ---
+
+func TestRejectDuplicateType(t *testing.T) {
+	src := "" +
+		"def Foo {\n" +
+		"    x Int\n" +
+		"}\n" +
+		"def Foo {\n" +
+		"    y Int\n" +
+		"}\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrDuplicateType, 4)
+}
+
+func TestRejectBuiltinTypeName(t *testing.T) {
+	// 'print' is a reserved built-in function name, cannot be used as a type.
+	src := "def print {\n    x Int\n}\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrBuiltinTypeName, 1)
+}
+
+func TestRejectUnknownType(t *testing.T) {
+	src := "let x UnknownType = 1\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrUnknownType, 1)
+}
+
+func TestRejectDuplicateField(t *testing.T) {
+	src := "" +
+		"def Foo {\n" +
+		"    x Int\n" +
+		"    x String\n" +
+		"}\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrDuplicateField, 3)
+}
+
+func TestRejectDuplicateFunction(t *testing.T) {
+	src := "" +
+		"def f() { }\n" +
+		"def f() { }\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrDuplicateFunction, 2)
+}
+
+func TestRejectDuplicateParameter(t *testing.T) {
+	src := "def f(x Int, x String) { }\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrDuplicateParameter, 1)
+}
+
+func TestRejectReservedGlobalNameDef(t *testing.T) {
+	// 'print' is a reserved built-in function name, cannot be used as a user function.
+	src := "def print() { }\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrBuiltinGlobalName, 1)
+}
+
+func TestRejectReservedGlobalNameLet(t *testing.T) {
+	// 'print' is a reserved built-in function name, cannot be used as a variable.
+	src := "let print = 1\n"
+	diags := resolveWithDiags(t, src)
+	wantTag(t, diags, ResolverErrBuiltinGlobalName, 1)
+}
