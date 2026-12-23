@@ -10,14 +10,15 @@ import (
 // == ========================================
 
 // TypedProgram is the fully resolved output of semantic analysis. It holds
-// typed statements, the type and symbol registries, and all collected
-// diagnostics. The interpreter consumes a TypedProgram directly with no
-// further name or type resolution.
+// typed statements, typed declarations (functions and types), the type and
+// symbol registries, and all collected diagnostics. The interpreter consumes
+// a TypedProgram directly with no further name or type resolution.
 type TypedProgram struct {
-	Statements  []TypedStmt
-	Types       *TypeRegistry
-	Symbols     *SymbolRegistry
-	Diagnostics []common.Diag
+	Statements   []TypedStmt
+	Declarations []TypedDecl
+	Types        *TypeRegistry
+	Symbols      *SymbolRegistry
+	Diagnostics  []common.Diag
 }
 
 // == ========================================

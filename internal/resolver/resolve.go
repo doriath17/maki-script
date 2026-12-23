@@ -64,10 +64,11 @@ func Resolve(program *ast.Program, src string, types *TypeRegistry, symbols *Sym
 	allDiags = append(allDiags, rc.diags...)
 
 	return &TypedProgram{
-		Statements:  typedStmts,
-		Types:       types,
-		Symbols:     symbols,
-		Diagnostics: allDiags,
+		Statements:   typedStmts,
+		Declarations: typedDecls,
+		Types:        types,
+		Symbols:      symbols,
+		Diagnostics:  allDiags,
 	}, allDiags
 }
 
