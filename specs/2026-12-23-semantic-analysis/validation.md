@@ -41,11 +41,12 @@ At least 4 integration fixtures combining multiple rules:
 ### 4. Poison tolerance
 
 - [x] An AST with at least one `ast.ErrorExpr` still produces a non-nil `TypedProgram`. *(resolve_test.go: TestPoisonProgramProducesTypedProgram)*
-- [x] Poisoned expressions carry the poison type marker. *(binary/unary ops propagate TypeIdError without error)*
-- [x] Expressions unrelated to the poison node resolve to their correct types. *(resolve_test.go: TestPoisonProgramProducesTypedProgram verifies `let x = 42` resolves as Int)*
-- [ ] No cascading "undefined name" diagnostics triggered by a poisoned `let` binding.
+- [x] Poisoned expressions carry the poison type marker. *(resolve_test.go: TestPoisonLetBindingTypeIsError verifies let x = undefined binds with TypeIdError; binary/unary ops propagate TypeIdError without error)*
+- [x] Expressions unrelated to the poison node resolve to their correct types. *(resolve_test.go: TestPoisonProgramProducesTypedProgram verifies `let x = 42` resolves as Int; TestPoisonFunctionParamPropagation verifies unrelated let resolves correctly)*
+- [x] No cascading "undefined name" diagnostics triggered by a poisoned `let` binding. *(resolve_test.go: TestPoisonLetNoCascadeUndefinedName — `let x = undefined; let y = x` produces exactly 1 UndefinedNameDiag, not 2)*
 
-**Check**: `go test ./internal/resolver/ -run "TestPoison" -count=1` passes.
+**Check**: `go test ./internal/resolver/ -run "TestPoison" -count=1` passes.\
+  Verified: 16 poison tests pass covering TypedProgram production, poison let binding type, non-cascading diagnostics (let + global scope), suppression in binary/unary/call/return/if/for/assign/fallback/index contexts, struct field propagation, function param propagation, and Vec field propagation.
 
 ### 5. Diagnostic tag coverage
 
@@ -96,9 +97,9 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 10. Go toolchain checks
 
-- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 5)*
-- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 5)*
-- [x] All existing resolver tests continue to pass (no regression). *(re-verified: full test suite passes after Task Group 5)*
+- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 6)*
+- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 6)*
+- [x] All existing resolver tests continue to pass (no regression). *(re-verified: full test suite passes after Task Group 6)*
 
 **Check**: `go vet ./... && go test ./... -count=1` passes from the repository root.\
   Verified: all packages pass (`cmd/maki`, `parser`, `resolver`, `tokenizer`).

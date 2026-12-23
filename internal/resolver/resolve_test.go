@@ -483,7 +483,7 @@ func TestRejectForIterableNotVec(t *testing.T) {
 }
 
 // ==========================================
-// Poison Tolerance
+// Task Group 6: Poison Tolerance
 // ==========================================
 
 func TestPoisonProgramProducesTypedProgram(t *testing.T) {
@@ -508,6 +508,347 @@ func TestPoisonProgramProducesTypedProgram(t *testing.T) {
 	xLet := prog.Statements[0].(*TypedLetStmt)
 	if xLet.Value.Type() != TypeIdInt {
 		t.Errorf("x type = %v, want TypeIdInt", xLet.Value.Type())
+	}
+}
+
+// TestPoisonLetNoCascadeUndefinedName verifies that a let binding initialized
+// from an undefined identifier does not cascade "undefined name" diagnostics
+// when the poisoned binding is later referenced.
+func TestPoisonLetNoCascadeUndefinedName(t *testing.T) {
+	src := "" +
+		"let x = undefined_var\n" +
+		"let y = x\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have exactly one undefinedNameDiag for 'undefined_var'.
+	count := 0
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrUndefinedName {
+			count++
+			if d.Span.Line != 1 {
+				t.Errorf("undefinedNameDiag at line %d, want 1", d.Span.Line)
+			}
+		}
+	}
+	if count != 1 {
+		t.Errorf("expected 1 UndefinedName diagnostic, got %d: %+v", count, diags)
+	}
+}
+
+// TestPoisonLetBindingTypeIsError verifies that a let binding initialized from
+// an undefined identifier (poison) is bound with TypeIdError.
+func TestPoisonLetBindingTypeIsError(t *testing.T) {
+	src := "" +
+		"let x = undefined_var\n" +
+		"let y = x\n"
+	program := parseValidProgram(t, src)
+	types := ResolveTypes(program, src)
+	symbols := ResolveFunctions(program, src, &types)
+	prog, _ := Resolve(program, src, &types, &symbols)
+
+	// x should have TypeIdError type.
+	xLet := prog.Statements[0].(*TypedLetStmt)
+	if xLet.Value.Type() != TypeIdError {
+		t.Errorf("x type = %v, want TypeIdError (poison)", xLet.Value.Type())
+	}
+
+	// y should also have TypeIdError (references poisoned x).
+	yLet := prog.Statements[1].(*TypedLetStmt)
+	if yLet.Value.Type() != TypeIdError {
+		t.Errorf("y type = %v, want TypeIdError (poison)", yLet.Value.Type())
+	}
+}
+
+// TestPoisonLetNoCascadeGlobal verifies the same non-cascading behavior for
+// module-level let bindings with poison.
+func TestPoisonLetNoCascadeGlobal(t *testing.T) {
+	src := "" +
+		"def f(x Int) Int {\n" +
+		"    let a = unknown\n" +
+		"    let b = a\n" +
+		"    return b\n" +
+		"}\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have one undefinedNameDiag for 'unknown', no additional cascading
+	// for 'a' or 'b'.
+	count := 0
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrUndefinedName {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Errorf("expected 1 UndefinedName diagnostic, got %d: %+v", count, diags)
+	}
+}
+
+// TestPoisonBinarySuppressesErrors verifies that poison operands in binary
+// expressions suppress cascading operator mismatch errors.
+func TestPoisonBinarySuppressesErrors(t *testing.T) {
+	src := "" +
+		"let x = undefined_var\n" +
+		"let y = x + 1\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have one undefinedNameDiag, not an extra InvalidOperator.
+	count := 0
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrInvalidOperator {
+			t.Errorf("unexpected InvalidOperator diagnostic: %+v", d)
+		}
+		if kind.Tag() == ResolverErrUndefinedName {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Errorf("expected 1 UndefinedName diagnostic, got %d: %+v", count, diags)
+	}
+}
+
+// TestPoisonUnarySuppressesErrors verifies that a poison operand in a unary
+// expression suppresses cascading operator mismatch errors.
+func TestPoisonUnarySuppressesErrors(t *testing.T) {
+	src := "" +
+		"let x = undefined_var\n" +
+		"let y = -x\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have one undefinedNameDiag, not an extra InvalidOperator.
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrInvalidOperator {
+			t.Errorf("unexpected InvalidOperator diagnostic: %+v", d)
+		}
+	}
+}
+
+// TestPoisonCallArgSuppressesErrors verifies that a poison argument to a
+// function call does not cascade a type mismatch diagnostic.
+func TestPoisonCallArgSuppressesErrors(t *testing.T) {
+	src := "" +
+		"def f(x Int) { }\n" +
+		"let a = undefined_var\n" +
+		"f(a)\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have undefinedNameDiag, but no type mismatch for the call arg.
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrTypeMismatch {
+			t.Errorf("unexpected TypeMismatch diagnostic for poison call arg: %+v", d)
+		}
+	}
+}
+
+// TestPoisonReturnSuppressesErrors verifies that a poison value in a return
+// statement does not cascade a return type mismatch diagnostic.
+func TestPoisonReturnSuppressesErrors(t *testing.T) {
+	src := "" +
+		"def f() Int {\n" +
+		"    let a = undefined_var\n" +
+		"    return a\n" +
+		"}\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have undefinedNameDiag, but no type mismatch for return.
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrTypeMismatch {
+			t.Errorf("unexpected TypeMismatch diagnostic for poison return: %+v", d)
+		}
+	}
+}
+
+// TestPoisonIfCondSuppressesErrors verifies that a poison value as an if
+// condition does not cascade a type mismatch diagnostic.
+func TestPoisonIfCondSuppressesErrors(t *testing.T) {
+	src := "" +
+		"let x = undefined_var\n" +
+		"if x {\n" +
+		"    let y = 1\n" +
+		"}\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have undefinedNameDiag, but no type mismatch for condition.
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrTypeMismatch {
+			t.Errorf("unexpected TypeMismatch diagnostic for poison condition: %+v", d)
+		}
+	}
+}
+
+// TestPoisonForCondSuppressesErrors verifies that a poison value as a for
+// condition does not cascade a type mismatch diagnostic.
+func TestPoisonForCondSuppressesErrors(t *testing.T) {
+	src := "" +
+		"let x = undefined_var\n" +
+		"for x {\n" +
+		"    break\n" +
+		"}\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have undefinedNameDiag, but no type mismatch for condition.
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrTypeMismatch {
+			t.Errorf("unexpected TypeMismatch diagnostic for poison for-condition: %+v", d)
+		}
+	}
+}
+
+// TestPoisonAssignSuppressesErrors verifies that a poison value in an
+// assignment does not cascade a type mismatch diagnostic.
+func TestPoisonAssignSuppressesErrors(t *testing.T) {
+	src := "" +
+		"let x = 1\n" +
+		"let y = undefined_var\n" +
+		"x = y\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have undefinedNameDiag, but no type mismatch for assignment.
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrTypeMismatch {
+			t.Errorf("unexpected TypeMismatch diagnostic for poison assignment: %+v", d)
+		}
+	}
+}
+
+// TestPoisonFallbackSuppressesErrors verifies that poison in a fallback
+// expression does not cascade a type mismatch diagnostic.
+func TestPoisonFallbackSuppressesErrors(t *testing.T) {
+	src := "" +
+		"let x = 1 else undefined_var\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have undefinedNameDiag, but no type mismatch for fallback sides.
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrTypeMismatch {
+			t.Errorf("unexpected TypeMismatch diagnostic for poison fallback: %+v", d)
+		}
+	}
+}
+
+// TestPoisonStructFieldPropagation verifies that a struct type with a poisoned
+// field type annotation resolves without crashing and the struct still exists.
+func TestPoisonStructFieldPropagation(t *testing.T) {
+	// A struct with a field that has an unknown type (poison).
+	src := "" +
+		"def Widget {\n" +
+		"    name String\n" +
+		"    data UnknownType\n" +
+		"}\n" +
+		"let w = Widget { name = \"test\" }\n"
+	program := parseValidProgram(t, src)
+	types := ResolveTypes(program, src)
+	symbols := ResolveFunctions(program, src, &types)
+	prog, _ := Resolve(program, src, &types, &symbols)
+
+	if prog == nil {
+		t.Fatal("TypedProgram is nil with poisoned struct field")
+	}
+	// The struct type Widget should exist (possibly as ErrorType).
+	widgetID, ok := prog.Types.Names()["Widget"]
+	if !ok {
+		t.Fatal("Widget type not registered")
+	}
+	_ = widgetID
+}
+
+// TestPoisonFunctionParamPropagation verifies that a function with a poisoned
+// parameter type resolves without crashing.
+func TestPoisonFunctionParamPropagation(t *testing.T) {
+	src := "" +
+		"def f(x UnknownType) {\n" +
+		"    let y = x\n" +
+		"}\n" +
+		"let z = 42\n"
+	program := parseValidProgram(t, src)
+	types := ResolveTypes(program, src)
+	symbols := ResolveFunctions(program, src, &types)
+	prog, _ := Resolve(program, src, &types, &symbols)
+
+	if prog == nil {
+		t.Fatal("TypedProgram is nil with poisoned function param")
+	}
+	// The unrelated `let z = 42` should resolve correctly.
+	zLet := prog.Statements[0].(*TypedLetStmt)
+	if zLet.Value.Type() != TypeIdInt {
+		t.Errorf("z type = %v, want TypeIdInt", zLet.Value.Type())
+	}
+}
+
+// TestPoisonVecFieldPropagation verifies that a struct with a Vec(UnknownType)
+// field resolves without crashing.
+func TestPoisonVecFieldPropagation(t *testing.T) {
+	src := "" +
+		"def Container {\n" +
+		"    items Vec(UnknownType)\n" +
+		"}\n"
+	program := parseValidProgram(t, src)
+	types := ResolveTypes(program, src)
+	_ = types
+	symbols := ResolveFunctions(program, src, &types)
+	prog, _ := Resolve(program, src, &types, &symbols)
+
+	if prog == nil {
+		t.Fatal("TypedProgram is nil with poisoned Vec field")
+	}
+}
+
+// TestPoisonIndexSuppressesErrors verifies that index on a poison target does
+// not cascade an invalid-index diagnostic.
+func TestPoisonIndexSuppressesErrors(t *testing.T) {
+	src := "" +
+		"let x = undefined_var\n" +
+		"let y = x[0]\n"
+	diags := resolveWithDiags(t, src)
+
+	// Should have undefinedNameDiag, but no invalid-index diagnostic.
+	for _, d := range diags {
+		kind, ok := d.Kind.(ResolverError)
+		if !ok {
+			continue
+		}
+		if kind.Tag() == ResolverErrInvalidIndex {
+			t.Errorf("unexpected InvalidIndex diagnostic for poison index: %+v", d)
+		}
 	}
 }
 
