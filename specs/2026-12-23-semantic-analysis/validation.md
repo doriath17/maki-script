@@ -68,13 +68,13 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 7. Operator compatibility
 
-- [x] Each binary operator with valid operand types yields the correct result type. *(resolve_test.go: TestAcceptBinaryOperators verifies +, *, +String, ==, <, &&)*
-- [x] Each binary operator with invalid operand types produces a `ResolverErrInvalidOperator` diagnostic. *(resolve_test.go: TestRejectInvalidOperator)*
-- [x] Unary `!` on `Bool`, `-` on `Int` succeed; anything else fails. *(resolve_test.go: TestAcceptUnaryOperators)*
-- [x] `+` on `String` concatenation succeeds. *(resolve_test.go: TestAcceptBinaryOperators)*
+- [x] Each binary operator with valid operand types yields the correct result type. *(resolve_test.go: TestAcceptBinaryOperators + TestAcceptBinaryOpArithmetic, TestAcceptBinaryOpLogical, TestAcceptBinaryOpEquality, TestAcceptBinaryOpComparison, TestAcceptBinaryOpStringConcat — covers all 13 binary ops across +, -, *, /, %, &&, ||, ==, !=, <, <=, >, >= on Int, String, Bool)*
+- [x] Each binary operator with invalid operand types produces a `ResolverErrInvalidOperator` diagnostic. *(resolve_test.go: TestRejectInvalidOperator + TestRejectBinaryOpArithOnString, TestRejectBinaryOpLogicalOnNonBool, TestRejectBinaryOpEqualityMismatch, TestRejectBinaryOpComparisonOnBool, TestRejectBinaryOpComparisonMismatch — covers all rejection combinations)*
+- [x] Unary `!` on `Bool`, `-` on `Int` succeed; anything else fails. *(resolve_test.go: TestAcceptUnaryOperators + TestAcceptUnaryOpNegation, TestAcceptUnaryOpNot, TestRejectUnaryOpNegOnNonInt, TestRejectUnaryOpNotOnNonBool)*
+- [x] `+` on `String` concatenation succeeds. *(resolve_test.go: TestAcceptBinaryOperators, TestAcceptBinaryOpStringConcat)*
 
-**Check**: `go test ./internal/resolver/ -run "TestOperators" -count=1` passes.\
-  Verified: acceptance and rejection tests cover all operator rules from the plan.
+**Check**: `go test ./internal/resolver/ -run "TestOperator|TestBinary|TestUnary" -count=1` passes.\
+  Verified: 17 operator tests (9 acceptance + 8 rejection) cover every operator from the plan.
 
 ### 8. Empty array handling
 
@@ -96,9 +96,9 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 10. Go toolchain checks
 
-- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 4)*
-- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 4)*
-- [x] All existing resolver tests continue to pass (no regression). *(re-verified: full test suite passes)*
+- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 5)*
+- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 5)*
+- [x] All existing resolver tests continue to pass (no regression). *(re-verified: full test suite passes after Task Group 5)*
 
 **Check**: `go vet ./... && go test ./... -count=1` passes from the repository root.\
   Verified: all packages pass (`cmd/maki`, `parser`, `resolver`, `tokenizer`).

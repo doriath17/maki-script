@@ -560,3 +560,183 @@ func TestRejectMixedArrayElementsDetailed(t *testing.T) {
 		}
 	}
 }
+
+// ==========================================
+// Task Group 5: Operator Type Compatibility
+// ==========================================
+// Comprehensive tests for every binary and unary operator from the plan.
+
+func TestAcceptBinaryOpArithmetic(t *testing.T) {
+	src := "" +
+		"let add = 1 + 2\n" +
+		"let sub = 5 - 3\n" +
+		"let mul = 4 * 7\n" +
+		"let div = 10 / 2\n" +
+		"let mod = 10 % 3\n"
+	prog := resolveValid(t, src)
+	stmts := prog.Statements
+	check := func(idx int, name string, want TypeId) {
+		let := stmts[idx].(*TypedLetStmt)
+		if let.Value.Type() != want {
+			t.Errorf("%s type = %v, want %v", name, let.Value.Type(), want)
+		}
+	}
+	check(0, "add", TypeIdInt)
+	check(1, "sub", TypeIdInt)
+	check(2, "mul", TypeIdInt)
+	check(3, "div", TypeIdInt)
+	check(4, "mod", TypeIdInt)
+}
+
+func TestAcceptBinaryOpLogical(t *testing.T) {
+	src := "" +
+		"let and = true && false\n" +
+		"let or = true || false\n"
+	prog := resolveValid(t, src)
+	stmts := prog.Statements
+	for i, name := range []string{"and", "or"} {
+		let := stmts[i].(*TypedLetStmt)
+		if let.Value.Type() != TypeIdBool {
+			t.Errorf("%s type = %v, want TypeIdBool", name, let.Value.Type())
+		}
+	}
+}
+
+func TestAcceptBinaryOpEquality(t *testing.T) {
+	src := "" +
+		"let eq_int = 1 == 2\n" +
+		"let ne_int = 1 != 2\n" +
+		"let eq_str = \"a\" == \"b\"\n" +
+		"let ne_str = \"a\" != \"b\"\n" +
+		"let eq_bool = true == false\n" +
+		"let ne_bool = true != false\n"
+	prog := resolveValid(t, src)
+	stmts := prog.Statements
+	for i, name := range []string{"eq_int", "ne_int", "eq_str", "ne_str", "eq_bool", "ne_bool"} {
+		let := stmts[i].(*TypedLetStmt)
+		if let.Value.Type() != TypeIdBool {
+			t.Errorf("%s type = %v, want TypeIdBool", name, let.Value.Type())
+		}
+	}
+}
+
+func TestAcceptBinaryOpComparison(t *testing.T) {
+	src := "" +
+		"let lt_int = 1 < 2\n" +
+		"let le_int = 1 <= 2\n" +
+		"let gt_int = 2 > 1\n" +
+		"let ge_int = 2 >= 1\n" +
+		"let lt_str = \"a\" < \"b\"\n" +
+		"let le_str = \"a\" <= \"b\"\n" +
+		"let gt_str = \"b\" > \"a\"\n" +
+		"let ge_str = \"b\" >= \"a\"\n"
+	prog := resolveValid(t, src)
+	stmts := prog.Statements
+	for i, name := range []string{"lt_int", "le_int", "gt_int", "ge_int", "lt_str", "le_str", "gt_str", "ge_str"} {
+		let := stmts[i].(*TypedLetStmt)
+		if let.Value.Type() != TypeIdBool {
+			t.Errorf("%s type = %v, want TypeIdBool", name, let.Value.Type())
+		}
+	}
+}
+
+func TestAcceptBinaryOpStringConcat(t *testing.T) {
+	src := "let s = \"hello\" + \" \" + \"world\"\n"
+	prog := resolveValid(t, src)
+	let := prog.Statements[0].(*TypedLetStmt)
+	if let.Value.Type() != TypeIdString {
+		t.Errorf("s type = %v, want TypeIdString", let.Value.Type())
+	}
+}
+
+func TestAcceptUnaryOpNegation(t *testing.T) {
+	src := "" +
+		"let a = -42\n" +
+		"let b = -(1 + 2)\n"
+	prog := resolveValid(t, src)
+	for i, name := range []string{"a", "b"} {
+		let := prog.Statements[i].(*TypedLetStmt)
+		if let.Value.Type() != TypeIdInt {
+			t.Errorf("%s type = %v, want TypeIdInt", name, let.Value.Type())
+		}
+	}
+}
+
+func TestAcceptUnaryOpNot(t *testing.T) {
+	src := "" +
+		"let a = !true\n" +
+		"let b = !(false || true)\n"
+	prog := resolveValid(t, src)
+	for i, name := range []string{"a", "b"} {
+		let := prog.Statements[i].(*TypedLetStmt)
+		if let.Value.Type() != TypeIdBool {
+			t.Errorf("%s type = %v, want TypeIdBool", name, let.Value.Type())
+		}
+	}
+}
+
+func TestRejectBinaryOpArithOnString(t *testing.T) {
+	// -, *, /, % are not valid on String.
+	ops := []string{"-", "*", "/", "%"}
+	src := "let x = \"a\" + \"b\"\n" // baseline: + on String is valid
+	_ = resolveWithDiags(t, src)     // verify no crash
+	for _, op := range ops {
+		s := "let x = \"a\" " + op + " \"b\"\n"
+		diags := resolveWithDiags(t, s)
+		wantTag(t, diags, ResolverErrInvalidOperator, 1)
+	}
+}
+
+func TestRejectBinaryOpLogicalOnNonBool(t *testing.T) {
+	ops := []string{"&&", "||"}
+	for _, op := range ops {
+		s := "let x = 1 " + op + " 2\n"
+		diags := resolveWithDiags(t, s)
+		wantTag(t, diags, ResolverErrInvalidOperator, 1)
+	}
+}
+
+func TestRejectBinaryOpEqualityMismatch(t *testing.T) {
+	// == and != require matching types.
+	ops := []string{"==", "!="}
+	for _, op := range ops {
+		s := "let x = 1 " + op + " \"hello\"\n"
+		diags := resolveWithDiags(t, s)
+		wantTag(t, diags, ResolverErrInvalidOperator, 1)
+	}
+}
+
+func TestRejectBinaryOpComparisonOnBool(t *testing.T) {
+	// <, >, <=, >= are not valid on Bool.
+	ops := []string{"<", ">", "<=", ">="}
+	for _, op := range ops {
+		s := "let x = true " + op + " false\n"
+		diags := resolveWithDiags(t, s)
+		wantTag(t, diags, ResolverErrInvalidOperator, 1)
+	}
+}
+
+func TestRejectBinaryOpComparisonMismatch(t *testing.T) {
+	// <, >, <=, >= require matching types.
+	s := "let x = 1 < \"hello\"\n"
+	diags := resolveWithDiags(t, s)
+	wantTag(t, diags, ResolverErrInvalidOperator, 1)
+}
+
+func TestRejectUnaryOpNegOnNonInt(t *testing.T) {
+	ops := []string{"-true", "-\"hello\""}
+	for _, expr := range ops {
+		s := "let x = " + expr + "\n"
+		diags := resolveWithDiags(t, s)
+		wantTag(t, diags, ResolverErrInvalidOperator, 1)
+	}
+}
+
+func TestRejectUnaryOpNotOnNonBool(t *testing.T) {
+	ops := []string{"!42", "!\"hello\""}
+	for _, expr := range ops {
+		s := "let x = " + expr + "\n"
+		diags := resolveWithDiags(t, s)
+		wantTag(t, diags, ResolverErrInvalidOperator, 1)
+	}
+}
