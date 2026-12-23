@@ -337,7 +337,7 @@ func typeMismatchDiag(span common.Span, expected, actual string) common.Diag {
 		tag:      ResolverErrTypeMismatch,
 		expected: expected,
 		actual:   actual,
-	}, span)
+	}, span).WithHints("Check the expression type or the expected type")
 }
 
 // undefinedNameDiag builds a diagnostic for an identifier that does not resolve
@@ -357,7 +357,7 @@ func invalidOperatorDiag(span common.Span, op string, left, right string) common
 		op:    op,
 		name:  left,
 		owner: right,
-	}, span)
+	}, span).WithHints("Check the operand types; only compatible type pairs are allowed")
 }
 
 // wrongArgCountDiag builds a diagnostic for a call with the wrong number of
@@ -368,7 +368,7 @@ func wrongArgCountDiag(span common.Span, funcName, expected, actual string) comm
 		name:     funcName,
 		expected: expected,
 		actual:   actual,
-	}, span)
+	}, span).WithHints("Check the number of arguments passed to the function")
 }
 
 // invalidFieldDiag builds a diagnostic for a field access that references a
@@ -378,7 +378,7 @@ func invalidFieldDiag(span common.Span, structName, fieldName string) common.Dia
 		tag:   ResolverErrInvalidField,
 		name:  fieldName,
 		owner: structName,
-	}, span)
+	}, span).WithHints("Check the field name or the struct type")
 }
 
 // invalidIndexDiag builds a diagnostic for an index operation on a non-vector
@@ -387,14 +387,14 @@ func invalidIndexDiag(span common.Span, typeName string) common.Diag {
 	return common.New(ResolverError{
 		tag:  ResolverErrInvalidIndex,
 		name: typeName,
-	}, span)
+	}, span).WithHints("Only vectors can be indexed; use the correct type")
 }
 
 // breakOutsideLoopDiag builds a diagnostic for a break statement outside a loop.
 func breakOutsideLoopDiag(span common.Span) common.Diag {
 	return common.New(ResolverError{
 		tag: ResolverErrBreakOutsideLoop,
-	}, span)
+	}, span).WithHints("Use 'break' only inside a 'for' loop body")
 }
 
 // continueOutsideLoopDiag builds a diagnostic for a continue statement outside
@@ -402,7 +402,7 @@ func breakOutsideLoopDiag(span common.Span) common.Diag {
 func continueOutsideLoopDiag(span common.Span) common.Diag {
 	return common.New(ResolverError{
 		tag: ResolverErrContinueOutsideLoop,
-	}, span)
+	}, span).WithHints("Use 'continue' only inside a 'for' loop body")
 }
 
 // returnOutsideFunctionDiag builds a diagnostic for a return statement outside
@@ -410,7 +410,7 @@ func continueOutsideLoopDiag(span common.Span) common.Diag {
 func returnOutsideFunctionDiag(span common.Span) common.Diag {
 	return common.New(ResolverError{
 		tag: ResolverErrReturnOutsideFunction,
-	}, span)
+	}, span).WithHints("Use 'return' only inside a function body")
 }
 
 // returnWithValueDiag builds a diagnostic for a return expression in a void
@@ -418,7 +418,7 @@ func returnOutsideFunctionDiag(span common.Span) common.Diag {
 func returnWithValueDiag(span common.Span) common.Diag {
 	return common.New(ResolverError{
 		tag: ResolverErrReturnWithValue,
-	}, span)
+	}, span).WithHints("Remove the return value or add a return type to the function")
 }
 
 // returnWithoutValueDiag builds a diagnostic for a bare return in a function
@@ -427,7 +427,7 @@ func returnWithoutValueDiag(span common.Span, expectedType string) common.Diag {
 	return common.New(ResolverError{
 		tag:  ResolverErrReturnWithoutValue,
 		name: expectedType,
-	}, span)
+	}, span).WithHints("Add a value to the return statement")
 }
 
 // emptyArrayNoContextDiag builds a diagnostic for an empty array literal without
@@ -445,5 +445,5 @@ func mixedArrayElementsDiag(span common.Span, firstType, secondType string) comm
 		tag:   ResolverErrMixedArrayElements,
 		name:  firstType,
 		owner: secondType,
-	}, span)
+	}, span).WithHints("All elements in an array literal must have the same type")
 }

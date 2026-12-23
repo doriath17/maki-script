@@ -50,12 +50,14 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 5. Diagnostic tag coverage
 
-- [x] Every `ResolverErrorTag` constant is exercised by at least one test. *(all 20 tags: 7 existing + 13 new, verified by TestReject* tests and existing registry tests)*
+- [x] Every `ResolverErrorTag` constant is exercised by at least one test. *(all 20 tags: 7 existing + 13 new, verified by TestReject* tests in resolve_test.go and existing registry tests)*
+- [x] Each tag's `Title()` and `Details()` output is tested. *(resolve_error_test.go: TestResolverErrorTitleAndDetails — 28 test cases covering all 20 tags, including owner/ownerless variants)*
+- [x] Each tag's constructor function is tested with correct field population and hint presence. *(resolve_error_test.go: TestResolverErrorConstructors — 20 test cases, one per constructor)*
 - [x] No unused tags. *(manual audit confirmed)*
 - [x] Tag matching only: tests assert `diag.Details().(ResolverError).Tag()` equals the expected tag, not the exact message string. Message wording may evolve without breaking tests. *(resolve_test.go uses wantTag helper that matches by tag + line)*
 
-**Check**: A coverage report or manual audit confirms every tag is hit.\
-  Verified: manual audit of all 20 ResolverErrorTag constants confirms each has at least one test.
+**Check**: `go test ./internal/resolver/ -run "TestResolverError" -count=1` passes.\
+  Verified: 28 Title/Details cases + 20 constructor cases covering all 20 ResolverErrorTag constants, plus the zero-related-span edge-case test.
 
 ### 6. Shadowing correctness
 
@@ -97,9 +99,9 @@ At least 4 integration fixtures combining multiple rules:
 
 ### 10. Go toolchain checks
 
-- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 6)*
-- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 6)*
-- [x] All existing resolver tests continue to pass (no regression). *(re-verified: full test suite passes after Task Group 6)*
+- [x] `go vet ./internal/resolver/` reports zero issues. *(re-verified after Task Group 7)*
+- [x] `gofmt -d ./internal/resolver/` reports zero diffs. *(re-verified after Task Group 7)*
+- [x] All existing resolver tests continue to pass (no regression). *(re-verified: full test suite passes after Task Group 7)*
 
 **Check**: `go vet ./... && go test ./... -count=1` passes from the repository root.\
   Verified: all packages pass (`cmd/maki`, `parser`, `resolver`, `tokenizer`).
