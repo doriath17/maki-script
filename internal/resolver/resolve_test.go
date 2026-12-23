@@ -871,13 +871,26 @@ func TestAcceptEmptyArrayFunctionArg(t *testing.T) {
 		"def f(xs Vec(String)) {\n" +
 		"}\n" +
 		"f([])\n"
-	// Empty array in function argument position needs the parameter type
-	// context. Currently this produces an error because we don't propagate
-	// type hints through call arguments.
-	diags := resolveWithDiags(t, src)
-	// Note: with full type-hint propagation for call args, this would be 0 diags.
-	// For now, the empty array diagnostic is expected.
-	_ = diags
+	// Empty array in function argument position infers its type from the
+	// parameter type (Vec(String)). This must produce zero diagnostics.
+	prog := resolveValid(t, src)
+
+	if len(prog.Statements) != 1 {
+		t.Fatalf("statements = %d, want 1", len(prog.Statements))
+	}
+	// f([]) is an expression statement; verify the call argument resolved.
+	exprStmt := prog.Statements[0].(*TypedExprStmt)
+	call, ok := exprStmt.Value.(*TypedCallExpr)
+	if !ok {
+		t.Fatalf("value = %T, want *TypedCallExpr", exprStmt.Value)
+	}
+	if len(call.Args) != 1 {
+		t.Fatalf("args = %d, want 1", len(call.Args))
+	}
+	vecString := prog.Types.vecOf(TypeIdString)
+	if call.Args[0].Type() != vecString {
+		t.Errorf("argument type = %v, want Vec(String) (%v)", call.Args[0].Type(), vecString)
+	}
 }
 
 func TestRejectMixedArrayElementsDetailed(t *testing.T) {

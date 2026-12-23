@@ -589,10 +589,20 @@ func (rc *resolveContext) resolveCall(e *ast.CallExpr) TypedExpr {
 		}
 	}
 
-	// Resolve arguments.
+	// Resolve arguments, passing parameter types as hints when the callee
+	// is a known function. This lets empty array literals ([]) infer their
+	// type from the parameter type (e.g., f([]) where f takes Vec(String)).
 	args := make([]TypedExpr, 0, len(e.Args))
-	for _, arg := range e.Args {
-		args = append(args, rc.resolveExpr(arg, nil))
+	for i, arg := range e.Args {
+		var hint *TypeId
+		if fnSym != nil && i < len(fnSym.Params) {
+			if paramSym, ok := rc.symbols.Get(fnSym.Params[i]); ok {
+				if paramLocal, ok := paramSym.AsLocal(); ok && paramLocal.Type != TypeIdError {
+					hint = &paramLocal.Type
+				}
+			}
+		}
+		args = append(args, rc.resolveExpr(arg, hint))
 	}
 
 	if fnSym == nil {

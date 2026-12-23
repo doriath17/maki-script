@@ -83,7 +83,7 @@ At least 4 integration fixtures combining multiple rules:
 ### 8. Empty array handling
 
 - [x] `let x Vec(Int) = []` resolves with `x` typed as `Vec(Int)`. *(resolve_test.go: TestAcceptEmptyArrayAnnotation)*
-- [ ] `f([])` where `f`'s parameter is `Vec(String)` resolves without error.
+- [x] `f([])` where `f`'s parameter is `Vec(String)` resolves without error. *(resolve_test.go: TestAcceptEmptyArrayFunctionArg — resolveCall now passes parameter types as hints to resolveExpr, letting empty arrays infer their type from the callee's parameter type)*
 - [x] Bare `[]` in a `let` without annotation produces `ResolverErrEmptyArrayNoContext`. *(resolve_test.go: TestRejectEmptyArrayNoContext)*
 - [x] `[1, "hello"]` produces `ResolverErrMixedArrayElements`. *(resolve_test.go: TestRejectMixedArrayElements)*
 
